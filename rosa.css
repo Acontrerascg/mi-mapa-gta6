@@ -1,0 +1,31 @@
+.float,dialog{background:#211426ee;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid #ffacd341;box-shadow:0 8px 32px #10081747}
+#lookup{right:calc(max(14px,env(safe-area-inset-right)) + 57px);top:var(--top);width:48px;color:#ffacd3}
+#lookup svg{vertical-align:middle}
+#nav{left:max(14px,env(safe-area-inset-left));bottom:calc(var(--bottom) + 65px);color:#ffacd3}
+#tip{bottom:calc(var(--bottom) + 126px);max-width:70vw}
+#catalog{display:none}#catalog[open]{display:flex;flex-direction:column;gap:10px;height:min(730px,92dvh);overflow:hidden}
+#catalog header{min-height:38px}#results{overflow:auto;flex:1;overscroll-behavior:contain}
+#catalog input[type=search]{height:46px}
+.tabs,.toolRow{display:flex;gap:6px}.tabs button,.toolRow button{flex:1;padding:8px;font-size:14px}.tabs .on{background:#ff90c2;color:#261330}
+.switch{gap:9px;min-height:48px;border-bottom:1px solid #ffffff14}
+.switch small{margin-left:auto;font-size:12px}
+#results button,#plan button,#cloud button{margin:3px 0}
+.item{display:block;text-align:left;width:100%;font-size:15px}
+.item small{display:block;margin-top:4px;font-weight:400}
+#info .row{margin:8px 0}#info button{font-size:14px}
+#more{margin-top:14px}summary{color:#ffadd7;cursor:pointer;padding:10px 0}
+#extra img{width:100%;border-radius:14px;max-height:36dvh;object-fit:contain}
+progress{width:100%;height:9px;accent-color:#ff91c8}
+#results h3{font-size:15px;letter-spacing:.02em;color:#ffd1ea}
+#results p,#plan p{line-height:1.4}
+#results a{color:var(--rose)}
+.placeName{pointer-events:none!important;background:none;border:0;text-align:center;color:#fff;font:650 12px system-ui;letter-spacing:.025em;text-shadow:0 0 3px #111,0 1px 4px #111,0 1px 2px #111}
+.city{font-size:14px;text-transform:uppercase;letter-spacing:.09em}
+.tag{font-size:13px;line-height:1}.tag.extraPin{font-size:19px;background:#382348}
+#plan .item{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#plan .item button{flex:none}
+#plan .item span{overflow-wrap:anywhere}
+#controls[hidden]{display:none}
+#cloud input{margin:4px 0}
+@media(max-height:510px){#catalog[open]{display:block;overflow:auto}#results{overflow:visible}.tabs{margin:6px 0}#guide{bottom:var(--bottom)}}
+@media(max-width:355px){#menu{gap:6px;font-size:14px;padding:6px 9px}#lookup{right:70px}.tabs button{font-size:13px}}
