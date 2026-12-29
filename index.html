@@ -226,7 +226,27 @@ const Cartography=L.GridLayer.extend({
   }
   draw('shallow',p.shallow);draw('land',p.land);draw('land',p.edge,.65);
   for(const k of ['urban','park','sand','paved'])draw(k,p[k]);
-  if(z>=3)draw('building',p.building);
+  if(z>=2 && this.showBuildings!==false){
+   const [roof,outline,shadow]=[
+    ['#ceaf96','#805d51','#54382f42'],['#728ca6','#172438','#080e22aa'],
+    ['#d48fae','#48223f','#2b112b99'],['#777781','#121216','#000000']
+   ][theme];
+   g.save();
+   g.lineJoin='round';
+   g.lineWidth=(z>=5?1.1:z>=4?.9:.6)/s;
+   const depth=(z>=6?2:z>=4?1.35:0)/s;
+   for(const f of features.building)if(visible(f)){
+    const side=Math.max(f.c-f.a,f.d-f.b)*s;
+    if(side<1.1)continue;
+    if(depth&&side>5){
+     g.translate(depth*.65,depth);g.fillStyle=shadow;g.fill(f.path,'evenodd');
+     g.translate(-depth*.65,-depth);
+    }
+    g.fillStyle=roof;g.fill(f.path,'evenodd');
+    if(side>=2.2){g.strokeStyle=outline;g.stroke(f.path)}
+   }
+   g.restore()
+  }
   if(z>=2){g.setLineDash([3/s,3/s]);draw('rail',p.rail,.85);g.setLineDash([])}
   const widths={minor:z>=2?.75:0,street:z>=1?Math.min(4,s*.07+.64):0,main:Math.min(6,.72+s*.14),highway:Math.min(8,1.2+s*.21)};
   for(const [k,w] of Object.entries(widths))if(w){
