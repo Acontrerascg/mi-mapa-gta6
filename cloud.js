@@ -1,5 +1,5 @@
 // Only a project URL and its browser publishable key belong here.
-const cloudConfig = { url: '', publishable: '' };
+const cloudConfig = { url: 'https://olrrbasihbeiromsczjl.supabase.co', publishable: 'sb_publishable_sK0kzVuahxDcUsuRa_nUtA_z7W09yOn' };
 const cloudReady=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(cloudConfig.url)&&cloudConfig.publishable.startsWith('sb_publishable_');
 let session=null,busy=false,baseline=null,version=null,conflict=null,cloudTimer;
 function restorePrevious(){
