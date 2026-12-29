@@ -4725,8 +4725,12 @@ $('locate').onclick=()=>locate(chosen);
 function plot(){
  tags.clearLayers();names.clearLayers();const occupied=[],cells=new Map(),groups=[];
  const inside=map.getBounds().pad(.18),cell=Math.max(46,(window.rosaPinSize||34)+6);
- for(const p of visible()){
- if(!inside.contains(p.pos))continue;
+ // Same inclusive bounds as Leaflet, without constructing thousands of LatLngs.
+ const south=inside.getSouth(),north=inside.getNorth(),west=inside.getWest(),east=inside.getEast();
+ const enabled=new Set(opts.only);
+ for(const p of locations){
+ const lat=p.pos[0],lng=p.pos[1];
+ if(lat<south||lat>north||lng<west||lng>east||(!opts.stars&&!enabled.has(p.g))||!eligible(p))continue;
  const pt=map.latLngToContainerPoint(p.pos),x=Math.floor(pt.x/cell),y=Math.floor(pt.y/cell);let group;
  for(let i=x-1;i<=x+1&&!group;i++)for(let j=y-1;j<=y+1&&!group;j++)group=cells.get(i+','+j)?.find(g=>g.pt.distanceTo(pt)<cell);
  if(group)group.items.push(p);else{
@@ -4914,10 +4918,18 @@ function build60(){
   const pts=f.walls[0];return pts.filter(([x,y])=>ctx.isPointInPath(m.path,x,y)).length>pts.length*.45
  })))
 }
+// Reject offscreen bridges before walking the original points.
+const bridgeBounds63=spans.map(([kind,pts])=>{
+ let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+ for(const [x,y] of pts){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+ return {kind,pts,a,b,c,d}
+});
 function crossings60(g,s,p,visible){
  if(s<14)return;
  g.save();g.lineJoin='round';g.lineCap='round';
- for(const [kind,pts] of spans){
+ for(const bridge of bridgeBounds63){
+  if(!visible(bridge))continue;
+  const {kind,pts}=bridge;
   if(!pts.some(([x,y])=>visible({a:x,b:y,c:x,d:y})))continue;
   const width=kind==='highway'?Math.min(10,s*.21+2):kind==='main'?Math.min(8,s*.14+1.2):Math.min(5,s*.07+1);
   g.beginPath();for(const [x,y] of pts)g.lineTo(x,y);
@@ -4993,6 +5005,12 @@ const atlas61=(()=>{
   const image=new Image();image.src=URL.createObjectURL(blob);
   try{await image.decode();return image}finally{URL.revokeObjectURL(image.src)}
  }
+ // Keep recently displayed tiles hot within the same memory budget.
+ function touch63(path){
+  const entry=loaded.get(path);
+  if(entry){loaded.delete(path);loaded.set(path,entry)}
+  return entry
+ }
  function pump(){
   while(active<6&&queue.length){
    const job=queue.shift();active++;
@@ -5004,7 +5022,7 @@ const atlas61=(()=>{
   }
  }
  function get(path){
-  if(loaded.has(path))return Promise.resolve(loaded.get(path));
+  if(loaded.has(path))return Promise.resolve(touch63(path));
   if(failed.get(path)>Date.now())return Promise.resolve(null);
   if(!pending.has(path)){
    if(queue.length>110){const old=queue.shift();pending.delete(old.path);old.resolve(null)}
@@ -5050,7 +5068,7 @@ const atlas61=(()=>{
   for(let y=Math.floor((206+Math.max(0,y0))/size);y<(206+Math.min(H,y1))/size;y++)
    for(let x=Math.floor((202+Math.max(0,x0))/size);x<(202+Math.min(W,x1))/size;x++){
     const path=z+'/'+z+','+y+','+x+'.jpg';
-    rows.push({path,x:x*size-202,y:y*size-206,size,entry:loaded.get(path)})
+    rows.push({path,x:x*size-202,y:y*size-206,size,entry:touch63(path)})
    }
   return rows
  }
@@ -5518,7 +5536,9 @@ draw5();
   schedule()
  }
 
- const buffer=document.createElement('canvas'),bg=buffer.getContext('2d');let pixels,zbuf;
+ const buffer=document.createElement('canvas'),bg=buffer.getContext('2d');let pixels,zbuf,packed63,towerKey63;
+ // Use native byte order and the canvas's exact Uint8Clamped rounding.
+ const shade63=new Uint8ClampedArray([0,0,0,255]),word63=new Uint32Array(shade63.buffer);
  function towers(co,si,ct,st,style){
   const Q=Math.min(ratio,Math.sqrt(quality62.spec.mesh/(w*h))),W0=Math.round(w*Q),H0=Math.round(h*Q),scale=s*Q;
   const list=models60.filter(f=>{
@@ -5538,8 +5558,11 @@ draw5();
    }
    return list.length
   }
+  // Reuse only the opaque geometry pass. Labels and pads still update independently.
+  const key63=[cx,cy,s,a,tilt,w,h,W0,H0,Q,theme,style===cityStyle].join('|');
+  if(towerKey63!==key63){
   if(!pixels||buffer.width!==W0||buffer.height!==H0){
-   buffer.width=W0;buffer.height=H0;pixels=bg.createImageData(W0,H0);zbuf=new Float32Array(W0*H0)
+   buffer.width=W0;buffer.height=H0;pixels=bg.createImageData(W0,H0);zbuf=new Float32Array(W0*H0);packed63=new Uint32Array(pixels.data.buffer)
   }
   const rgb=pixels.data;rgb.fill(0);zbuf.fill(-1e6);
   const tint=style===cityStyle?[79,113,149]:[[123,94,73],[47,73,102],[137,65,105],[60,60,67]][theme];
@@ -5555,17 +5578,21 @@ draw5();
     const x0=Math.max(0,Math.ceil(x+Math.min(0,u,j))),x1=Math.min(W0-1,Math.floor(x+Math.max(0,u,j))),y0=Math.max(0,Math.ceil(y+Math.min(0,r,k))),y1=Math.min(H0-1,Math.floor(y+Math.max(0,r,k)));
     if(x0>x1||y0>y1)continue;
     const nx=(r*l-b*k)/det,ny=(b*j-u*l)/det,shade=16+(.62-.47*nx-.65*ny)*61/Math.sqrt(1+nx*nx+ny*ny);
+    shade63[0]=tint[0]+shade;shade63[1]=tint[1]+shade;shade63[2]=tint[2]+shade;
+    const color63=word63[0];
     for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){
      const m=((X-x)*k-(Y-y)*j)/det,n=(u*(Y-y)-r*(X-x))/det;if(m<-.00001||n<-.00001||m+n>1.00001)continue;
      const idx=Y*W0+X,Z=q+m*b+n*l;if(Z<=zbuf[idx])continue;zbuf[idx]=Z;
-     rgb[4*idx]=tint[0]+shade;rgb[4*idx+1]=tint[1]+shade;rgb[4*idx+2]=tint[2]+shade;rgb[4*idx+3]=255
+     packed63[idx]=color63
     }
    }
   }
   for(let i=W0;i<zbuf.length-W0;i++)if(zbuf[i]>-1e5&&zbuf[i]-Math.min(zbuf[i+1],zbuf[i-1],zbuf[i-W0],zbuf[i+W0])>8){
    for(let j=4*i;j<4*i+3;j++)rgb[j]*=.77
   }
-  bg.putImageData(pixels,0,0);g.drawImage(buffer,0,0,w,h);
+  bg.putImageData(pixels,0,0);towerKey63=key63;
+  }
+  g.drawImage(buffer,0,0,w,h);
   if(padsOn&&s>=15)for(const [e,x,y] of roofPads){
    const u=x-cx,v=y-cy,q=u*si+v*co,X=w/2+s*(u*co-v*si),Y=h/2+s*(q*ct-e/32*st);
    if(X<0||Y<0||X>=w||Y>=h||zbuf[Math.floor(Y*Q)*W0+Math.floor(X*Q)]>scale*(e/32*ct+q*st)+3)continue;
@@ -5597,7 +5624,8 @@ draw5();
   frame=0;if(!d.open)return;
   pad61=Math.min(130,Math.round(Math.min(d.clientWidth,d.clientHeight)*.20));
   w=d.clientWidth+2*pad61;h=d.clientHeight+2*pad61;
-  canvas.style.cssText='will-change:transform;position:absolute;left:-'+pad61+'px;top:-'+pad61+'px;width:'+w+'px;height:'+h+'px;';
+  if(!painted61||canvas.style.width!==w+'px'||canvas.style.height!==h+'px'||canvas.style.left!==-pad61+'px')canvas.style.cssText='will-change:transform;position:absolute;left:-'+pad61+'px;top:-'+pad61+'px;width:'+w+'px;height:'+h+'px;';
+  else if(canvas.style.transform)canvas.style.transform='';
   const profile=quality62.spec;
   ratio=Math.min(profile.dpi,(devicePixelRatio||1)*profile.scale,Math.sqrt(profile.pixels/(w*h)));
   canvas.dataset.quality=quality62.mode;painted61={cx,cy,a,tilt,s};
@@ -5609,7 +5637,7 @@ draw5();
   const rx=(Math.abs(co)*w+Math.abs(si)*h/ct)/(2*s)+3,ry=(Math.abs(si)*w+Math.abs(co)*h/ct)/(2*s)+3;
   const visible=f=>f.c>=cx-rx&&f.a<=cx+rx&&f.d>=cy-ry&&f.b<=cy+ry;
   const depth=f=>si*(f.a+f.c)+co*(f.b+f.d);
-  let shapes=layer.showBuildings?features.building.filter(f=>visible(f)&&!covered60.has(f)).sort((l,r)=>depth(l)-depth(r)):[];
+  let shapes=layer.showBuildings?features.building.filter(f=>visible(f)&&!covered60.has(f)):[];
   const [roof,light,dark,edge]=game3?['#a9bfd4','#8aa6c4','#6986aa','#526e90']:[
    ['#f7dfbf','#ca997c','#98695d','#744c42'],['#a0c2dd','#627e9c','#354767','#1b2941'],
    ['#ffb8cc','#cb729a','#814465','#4b203e'],['#bbbcc6','#6a6977','#41414b','#16161c']
@@ -5619,6 +5647,7 @@ draw5();
   g.lineJoin=g.lineCap='round';
   const context61=detailedGround(co,si,ct,st,rx,ry,p,visible);
   if(context61.roofs)shapes=shapes.filter(f=>!context61.available.some(r=>r.entry.mask&&(f.a+f.c)/2>=r.x&&(f.a+f.c)/2<r.x+r.size&&(f.b+f.d)/2>=r.y&&(f.b+f.d)/2<r.y+r.size));
+  shapes.sort((l,r)=>depth(l)-depth(r));
   const height=f=>clamp(.13+Math.sqrt((f.c-f.a)*(f.d-f.b))*.21,.16,.72);
   g.fillStyle='#11092148';
   for(const f of shapes){
@@ -5687,7 +5716,7 @@ draw5();
  };
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(fingers.delete(e.pointerId)&&!fingers.size){busy61=false;clearTimeout(settle61);schedule()}};
  canvas.onwheel=e=>{e.preventDefault();busy61=true;idle61();change(Math.exp(-clamp(e.deltaY,-120,120)*.002))};
- d.onclose=()=>{if(redraw62){layer.redraw();redraw62=false}clearTimeout(settle61);busy61=false;painted61=null;pixels=null;zbuf=null;buffer.width=1;fingers.clear();cancelAnimationFrame(frame);frame=0};
+ d.onclose=()=>{if(redraw62){layer.redraw();redraw62=false}clearTimeout(settle61);busy61=false;painted61=null;pixels=null;zbuf=null;packed63=null;towerKey63=null;buffer.width=1;fingers.clear();cancelAnimationFrame(frame);frame=0};
  window.addEventListener('resize',schedule);
  const open=control($('zoom'),'3D','Vista 3D',()=>{
   const c=map.getCenter();cx=c.lng;cy=-c.lat;s=clamp(2**map.getZoom(),20,160);a=0;tilt=.84;
