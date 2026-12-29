@@ -1,4 +1,4 @@
-# Leonida Rosa
+# My Leonida
 
 Mapa comunitario en español para GitHub Pages. Abre la raíz del sitio en Safari y usa Compartir → Agregar a la pantalla de inicio. Para probarlo en PC ejecuta `python -m http.server 8080` desde esta carpeta y abre http://localhost:8080/. Para actualizar el mapa offline cambia la versión en sw.js y cierra las ventanas anteriores.
 
