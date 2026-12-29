@@ -1,4 +1,4 @@
-const prefix='puntos-'+self.registration.scope+'-',version=prefix+'4.1';
+const prefix='puntos-'+self.registration.scope+'-',version=prefix+'4.2';
 const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./explore.js','./routes.js','./cloud.js','./rosa.css'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k))))));
