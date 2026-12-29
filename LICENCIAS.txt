@@ -1,0 +1,40 @@
+My Leonida · Licencias y créditos · 6.6.0
+
+1. Motor 3D (edificios.js) y cambios de esta versión
+   Código propio del proyecto. WebGL2 nativo, sin Three.js ni otras bibliotecas remotas.
+
+2. earcut 2.2.4 · https://github.com/mapbox/earcut
+   Triangula las huellas. Copia sin modificar de dist/earcut.min.js dentro de edificios.js.
+
+ISC License
+
+Copyright (c) 2016, Mapbox
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+3. Leaflet · BSD-2-Clause
+   Texto completo dentro de index.html.
+
+4. Datos y mapas
+   GTADB.ORG y colaboradores · CC BY 4.0 · https://github.com/rolux/gtadb.org
+   Modelos, contornos y teselas de día fijadas en el commit bc04e55.
+   Adaptación: coordenadas, cuantización, color, contornos vectoriales y relieve estimado.
+   Open GTA 6 Map, fbritoferreira · CC BY 4.0 · https://github.com/fbritoferreira/gta6
+   Ubicaciones, tierra, calles, vías y edificios. Selección y compactación propias.
+   Catálogo (datos/): selección, resumen, traducción y agrupación de locations.json y
+   l10n-es.json, commit 79416f5. Coordenadas sin modificar. Cada ficha enlaza sus fuentes.
+   No se incluyen fotografías por falta de permiso comprobable.
+   Licencia: https://creativecommons.org/licenses/by/4.0/
+
+Las alturas, el relieve y los bloques ilustrativos son aproximaciones de la comunidad.
+Proyecto de fans independiente, sin relación con los titulares del juego.

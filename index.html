@@ -87,7 +87,7 @@ small,p{color:#e5cdda;font-size:14px}#list{display:grid;gap:7px;margin:16px 0;ma
 .tag:before{content:'';position:absolute;inset:-5px}
 #guide{font-size:15px}
 @media(max-width:355px){.switch{gap:6px;font-size:14px}#guide{gap:7px}dialog{padding:14px}}
-</style><link rel="stylesheet" href="rosa.css"></head>
+</style><link rel="stylesheet" href="rosa.css?v=6.6.0"></head>
 <body>
 <button class="float" id="guide">Explorar <span id="score"></span></button>
 <button class="float" id="nav">↝ Ruta</button>
@@ -279,7 +279,7 @@ const Cartography=L.GridLayer.extend({
 bounds=L.latLngBounds([-H,0],[0,W]);
 function fit(){map.setMinZoom(-6);map.fitBounds(bounds,{animate:false,padding:[10,10]});map.setMinZoom(map.getZoom()-.25)}
 map.setMaxBounds(bounds.pad(.45));fit();
-layer=new Cartography({minZoom:-6,maxZoom:7,keepBuffer:1,updateWhenIdle:true}).addTo(map);
+layer=new Cartography({minZoom:-6,maxZoom:7,keepBuffer:1,updateWhenIdle:true});window.addEventListener('load',()=>{if(!map.hasLayer(layer))layer.addTo(map)});
 function setTheme(n){
  theme=n;$('map').style.background=styles[n].sea;$('theme').textContent=n?'☀':'☾';
  $('theme').setAttribute('aria-label',n?'Usar mapa de día':'Usar mapa de noche');layer.redraw()
@@ -355,4 +355,4 @@ const clues={
  '004':["Peewee’s · Rockridge","Busca en el baño de Peewee’s."]
 };
 </script>
-<script src="explore.js"></script><script src="routes.js"></script><script src="cloud.js"></script></body></html>
+<script src="edificios.js?v=6.6.0"></script><script src="entradas.js?v=6.6.0"></script><script src="explore.js?v=6.6.0"></script><script src="routes.js"></script><script src="cloud.js"></script><script src="catalogo-datos.js?v=6.6.0"></script><script src="catalogo.js?v=6.6.0"></script><script src="extras.js?v=6.6.0"></script></body></html>
