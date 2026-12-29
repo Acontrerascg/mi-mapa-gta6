@@ -110,3 +110,24 @@ dialog.tall5[open]{height:calc(100dvh - var(--top) - 14px)!important;max-height:
 .tag.new6:not(.group):not(.done){background:#291b39;border:2px solid var(--pin6);font-size:19px;line-height:1;box-shadow:0 2px 7px #14072099}
 #results .family6 .switch input{width:20px;height:20px}
 @media(max-width:355px){.family6 summary{font-size:14px;gap:5px}.poi6 .switch{font-size:13px;gap:4px}.poi6 .switch small{font-size:10px}}
+
+/* Keep the map beneath the system bars and controls inside safe areas. */
+:root{--map-sea:#251b43;--top:max(14px,calc(env(safe-area-inset-top,0px) + 10px))}
+html,body{background:var(--map-sea);overscroll-behavior:none}
+#brand5,#theme,#lookup,#dock5,#bar5,#zoom{
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+ background:linear-gradient(140deg,#301b40,#151023);
+ box-shadow:0 3px 12px #10081740
+}
+:root[data-look=oled] :is(#brand5,#theme,#lookup,#dock5,#bar5,#zoom){background:#000}
+@media (display-mode:standalone),(display-mode:fullscreen){
+ html,body{margin:0;width:100%;height:100%;overflow:hidden}
+ body{position:relative;height:100vh;height:100lvh}
+ #map,body>.glass5,body>.float{position:absolute}
+ #map{inset:0;width:100%;height:100%}
+ :root{--bottom5:max(10px,env(safe-area-inset-bottom,0px))}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #theme{right:max(14px,env(safe-area-inset-right,0px))!important}
+ #lookup{right:calc(max(14px,env(safe-area-inset-right,0px)) + 57px)}
+}
