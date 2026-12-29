@@ -162,3 +162,36 @@ html,body{background:var(--map-sea);overscroll-behavior:none}
 #orbitView .credit6{position:absolute;bottom:calc(var(--bottom5) + 66px);left:max(10px,env(safe-area-inset-left));font-size:10px;color:white;background:#1b1633df;border-radius:7px;padding:4px 7px;text-decoration:none}
 #orbitView .help3{bottom:calc(var(--bottom5) + 89px)}
 @media(max-height:500px){#orbitView .credit6{bottom:var(--bottom5)}#orbitView .city6{top:calc(var(--top) + 65px)}}
+
+/* Graphics profiles and phone setup */
+.quality62{margin:6px 0 14px}
+.quality62 h3{margin:4px 0 8px}
+.qualityOptions62{display:flex;gap:5px;background:#110b20b3;padding:4px;border-radius:17px}
+.qualityOptions62 button{flex:1;min-height:44px;background:transparent;color:#fff;font-size:15px;padding:7px 4px}
+.qualityOptions62 button[aria-pressed=true]{background:var(--accent5);color:#23112c}
+#results .qualityOptions62 button{margin:0}
+.quality62 p{font-size:13px;line-height:1.4;color:#eaddea;margin:8px 2px}
+#phone62 img{display:block;margin:12px auto 0;border-radius:10px}
+#phone62 li{padding:4px 0 5px 4px;font-size:15px;line-height:1.45}
+#phone62 ol{padding-left:23px}
+#phone62 li::marker{font-weight:700;color:var(--accent5)}
+#phone62 input{width:100%}
+#phone62 .wide5{color:#2d1330;background:var(--accent5)}
+#orbitView .city6 select{background:#21152af5;color:#ffabd6;min-height:44px;font-weight:700;font-size:16px;padding:4px 5px;border:1px solid #ffffff30;border-radius:14px;max-width:86px}
+#orbitView .city6{right:max(12px,env(safe-area-inset-right));width:fit-content;max-width:calc(100% - 24px)}
+@media(max-width:380px){
+ #orbitView .city6{gap:3px}
+ #orbitView .city6 button{padding:4px 6px;font-size:12px}
+ #orbitView .city6 select{max-width:76px}
+}
+@media(max-height:500px){
+ #orbitView .credit6{bottom:calc(var(--bottom5) + 65px)}
+ #orbitView .head3{top:max(5px,env(safe-area-inset-top))}
+ #orbitView .city6{top:max(70px,calc(env(safe-area-inset-top) + 68px))}
+}
+.offer62{display:flex;align-items:center;gap:6px;position:fixed;left:10px;right:10px;margin:auto;max-width:430px;top:calc(var(--top) + 68px);z-index:1003;padding:7px 6px 7px 14px;border-radius:20px;background:#24152df8;box-shadow:0 6px 20px #0004;border:var(--line5)}
+.offer62 strong{font-size:14px;line-height:1.25;flex:1}
+.offer62 button{flex:none;padding:4px 10px;font-size:14px;min-height:44px}
+.offer62 button:last-child{width:44px;font-size:22px;color:var(--accent5);background:none}
+.painting5 .offer62,body:has(dialog[open]) .offer62{display:none}
+@media(max-height:500px){.offer62{left:max(12px,env(safe-area-inset-left));max-width:calc(100% - 180px);margin:0;right:auto}}
