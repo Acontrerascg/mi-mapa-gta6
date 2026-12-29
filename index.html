@@ -206,6 +206,7 @@ for(const shapes of Object.values(features))for(const f of shapes){
    a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)
   }
  }
+ if(shapes===features.building)f.walls=f.map(r=>r.map(([x,y])=>[x-202,y-206]));
  f.length=0;Object.assign(f,{path,a,b,c,d})
 }
 const Cartography=L.GridLayer.extend({
@@ -217,6 +218,10 @@ const Cartography=L.GridLayer.extend({
   g.setTransform(dpi*s,0,0,dpi*s,-256*x*dpi,-256*y*dpi);
   g.lineJoin=g.lineCap='round';
   const visible=f=>f.c>=left-6/s&&f.a<=left+262/s&&f.d>=top-6/s&&f.b<=top+262/s;
+  this.paintGround(g,s,z,p,visible);
+  return tile
+ },
+ paintGround(g,s,z,p,visible,flat=this.showBuildings!==false){
   function draw(key,color,width=0){
    g.fillStyle=g.strokeStyle=color;
    if(width)g.lineWidth=width/s;
@@ -226,7 +231,15 @@ const Cartography=L.GridLayer.extend({
   }
   draw('shallow',p.shallow);draw('land',p.land);draw('land',p.edge,.65);
   for(const k of ['urban','park','sand','paved'])draw(k,p[k]);
-  if(z>=2 && this.showBuildings!==false){
+  if(z>=3){
+   g.save();g.globalAlpha=.6;
+   draw('park',theme===0?'#608657':'#7dc8ac',.95);
+   draw('sand',theme===0?'#ac884e':'#f6bf90',.85);
+   draw('paved',p.curb,1.2);
+   draw('land',theme===0?'#367e89':'#88c5db',z>=5?1.15:.75);
+   g.restore()
+  }
+  if(z>=2 && flat){
    const [roof,outline,shadow]=[
     ['#ceaf96','#805d51','#54382f42'],['#728ca6','#172438','#080e22aa'],
     ['#d48fae','#48223f','#2b112b99'],['#777781','#121216','#000000']
@@ -247,13 +260,20 @@ const Cartography=L.GridLayer.extend({
    }
    g.restore()
   }
-  if(z>=2){g.setLineDash([3/s,3/s]);draw('rail',p.rail,.85);g.setLineDash([])}
-  const widths={minor:z>=2?.75:0,street:z>=1?Math.min(4,s*.07+.64):0,main:Math.min(6,.72+s*.14),highway:Math.min(8,1.2+s*.21)};
-  for(const [k,w] of Object.entries(widths))if(w){
-   if(z>=3&&k!=='minor')draw(k,p.curb,w+1.1);
-   draw(k,p[k],w)
+  if(z>=2){
+   if(z>=4){
+    draw('rail',p.curb,2.8);draw('rail',p.rail,1.7);
+    g.save();g.lineCap='butt';g.setLineDash([1.25/s,4/s]);draw('rail',p.curb,4.1);g.restore()
+   }else{g.setLineDash([3/s,3/s]);draw('rail',p.rail,.95);g.setLineDash([])}
   }
-  return tile
+  const widths={minor:z>=2?Math.min(2.15,.6+s*.019):0,street:z>=1?Math.min(4,s*.07+.64):0,main:Math.min(6,.72+s*.14),highway:Math.min(8,1.2+s*.21)};
+  for(const [k,w] of Object.entries(widths))if(w){
+   if(z>=3&&(k!=='minor'||z>=5))draw(k,p.curb,w+1.1);
+   draw(k,p[k],w);
+   if(z>=5&&k==='highway'){
+    g.save();g.globalAlpha=.65;g.lineCap='butt';g.setLineDash([4/s,3/s]);draw(k,p.curb,.85);g.restore()
+   }
+  }
  }
 });
 bounds=L.latLngBounds([-H,0],[0,W]);
