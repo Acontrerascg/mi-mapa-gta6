@@ -4932,7 +4932,8 @@ function applyLook(){
  root.dataset.look=appearance;root.style.setProperty('--accent5',accent);root.style.setProperty('--rose',accent);root.style.setProperty('--mint',accent);
  window.rosaPinSize=size;
  setTheme(Object.keys(modes).indexOf(appearance));$('theme').innerHTML=svg(icons.sun);$('theme').setAttribute('aria-label','Apariencia');
- document.querySelector('meta[name="theme-color"]').content=appearance==='oled'?'#000000':'#21132e';
+ root.style.setProperty('--map-sea',styles[theme].sea);
+ document.querySelector('meta[name="theme-color"]').content=styles[theme].sea;
  try{localStorage.setItem(look,JSON.stringify({mode:appearance,accent,size}))}catch{}
  plot()
 }
