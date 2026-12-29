@@ -4942,6 +4942,36 @@ layer.paintGround=function(g,s,z,p,visible,flat=this.showBuildings!==false){
 const day60=styles[0];
 // GTADB.ORG and contributors, CC BY 4.0. Pinned day tiles, reprojected,
 // recolored and processed locally for approximate roof relief.
+// Quality is local to this browser, independent of cloud saves and map visibility.
+const quality62=(()=>{
+ const profiles={
+  Low:{bias:-1,max:4,tiles:20,dpi:1,pixels:850000,mesh:360000,scale:.85,steps:2,desc:'Prioriza la fluidez y reduce la descarga de mapas.'},
+  Mid:{bias:0,max:5,tiles:48,dpi:2,pixels:2400000,mesh:1100000,scale:1,steps:6,desc:'Equilibrio entre detalle y rendimiento.'},
+  High:{bias:1,max:6,tiles:72,dpi:2.5,pixels:4500000,mesh:3100000,scale:1.5,steps:9,desc:'Mayor nitidez en edificios y techos. Usa más datos y batería.'}
+ };
+ const storage=key+'-quality';let name='Mid',saved=true;
+ try{const q=localStorage.getItem(storage);if(Object.hasOwn(profiles,q))name=q}catch{}
+ function set(q){
+  if(!Object.hasOwn(profiles,q)||q===name)return;
+  name=q;
+  try{localStorage.setItem(storage,name);saved=true}catch{saved=false}
+  if(!$('orbitView')?.open)layer.redraw();
+  window.dispatchEvent(new Event('quality62'))
+ }
+ function picker(){
+  const wrap=el('section','','quality62'),group=el('div','','qualityOptions62'),info=el('p','');
+  wrap.append(el('h3','Calidad gráfica · 2D y 3D'),group,info);
+  group.setAttribute('role','group');group.setAttribute('aria-label','Calidad gráfica');info.setAttribute('aria-live','polite');
+  const refresh=()=>{
+   for(const b of group.children)b.setAttribute('aria-pressed',b.textContent===name);
+   info.textContent=profiles[name].desc+(!saved?' No se pudo guardar esta preferencia.':name==='High'&&(!layer.detail||!layer.showBuildings)?' Activa ambas capas de edificios en Apariencia para ver todo el detalle.':'')
+  };
+  for(const q of Object.keys(profiles))btn(q,()=>{set(q);refresh()},group,'');
+  wrap.refresh=refresh;refresh();return wrap
+ }
+ return {get mode(){return name},get spec(){return profiles[name]},get options(){return Object.keys(profiles)},set,picker}
+})();
+
 const atlas61=(()=>{
  const root='https://raw.githubusercontent.com/rolux/gtadb.org/bc04e5508f52104bdf5a3a741f55aefef20243de/maps/tiles/6/day/';
  const loaded=new Map(),pending=new Map(),failed=new Map(),queue=[];
@@ -5024,18 +5054,26 @@ const atlas61=(()=>{
    }
   return rows
  }
- const base=layer.createTile;
+
  layer.createTile=function(coords){
-  const tile=base.call(this,coords),{x,y,z}=coords;
+  const {x,y,z}=coords,profile=quality62.spec;
+  const tile=canvas(),u=2**z,pixel=quality62.mode==='High'?2:Math.min(profile.dpi,window.devicePixelRatio||1);
+  tile.width=tile.height=Math.round(256*pixel);
+  const ctx=tile.getContext('2d'),factor=tile.width/256;
+  ctx.fillStyle=styles[theme].sea;ctx.fillRect(0,0,tile.width,tile.height);
+  ctx.setTransform(u*factor,0,0,u*factor,-x*tile.width,-y*tile.height);
+  ctx.lineJoin=ctx.lineCap='round';
+  this.paintGround(ctx,u,z,styles[theme],f=>f.c*u>=x*256-6&&f.a*u<=x*256+262&&f.d*u>=y*256-6&&f.b*u<=y*256+262);
+  tile.dataset.quality=quality62.mode;
   if(z<2||!this.showBuildings||this.detail===false)return tile;
   const step=256/2**z,left=x*step,top=y*step,p=styles[theme];
-  const rows=grid(Math.min(z,6),left,top,left+step,top+step);
+  const rows=grid(Math.max(2,Math.min(z+profile.bias,profile.bias<0?5:6)),left,top,left+step,top+step);
   const q=tile.getContext('2d'),scale=tile.width/step;
   for(const r of rows){
    const show=e=>{
     if(!e||tile.retired61)return;
     q.save();q.resetTransform();q.drawImage(color(e,p),Math.round((r.x-left)*scale),Math.round((r.y-top)*scale),Math.round(r.size*scale),Math.round(r.size*scale));q.restore();
-    tile.dataset.detail='gtadb'
+    tile.dataset.detail='gtadb';tile.dataset.nativeZoom=r.path[0]
    };
    if(r.entry)show(r.entry);else get(r.path).then(show)
   }
@@ -5108,17 +5146,17 @@ function applyLook(){
  plot()
 }
 function showLook(){
- title5(shade,'Apariencia');const group=el('div','','modes5');shade.append(group);
+ title5(shade,'Apariencia');const quality=quality62.picker();shade.append(quality);const group=el('div','','modes5');shade.append(group);
  for(const [id,label] of Object.entries(modes)){
  const b=btn(label,()=>{appearance=id;applyLook();showLook()},group,'mode5 '+id);
  b.setAttribute('aria-pressed',id===appearance)
  }
  const roofs=el('label','','switch'),toggle=el('input','');
  toggle.type='checkbox';toggle.checked=layer.showBuildings;
- toggle.onchange=()=>{layer.showBuildings=toggle.checked;applyLook()};
+ toggle.onchange=()=>{layer.showBuildings=toggle.checked;applyLook();quality.refresh()};
  roofs.append(toggle,el('span','Casas y edificios'));shade.append(roofs);
  const extra=el('label','','switch'),HD=el('input','');
- HD.type='checkbox';HD.checked=layer.detail;HD.onchange=()=>{layer.detail=HD.checked;applyLook()};
+ HD.type='checkbox';HD.checked=layer.detail;HD.onchange=()=>{layer.detail=HD.checked;applyLook();quality.refresh()};
  extra.append(HD,el('span','Detalle de toda Leonida'));shade.append(extra);
  shade.append(el('small','Al acercarte se descargan las zonas visibles. En 3D los techos tienen relieve estimado.'));
  shade.append(el('h3','Color de los controles'));const row=el('div','','swatches5');shade.append(row);
@@ -5325,7 +5363,54 @@ file5.onchange=async()=>{
  }catch{alert('Copia de territorio no válida. No se importó.')}}
 $('area').onclick=brand.onclick=()=>territory();
 const statsBefore=renderStats;renderStats=()=>{btn('Territorio · '+pc(0),()=>{catalog.close();territory('cities')});statsBefore()};
-const settingsBefore=settings;settings=()=>{btn('Apariencia · '+modes[appearance],()=>{catalog.close();showLook()});settingsBefore()};
+const phone62=el('dialog','');phone62.id='phone62';phone62.setAttribute('aria-label','Instalar en el teléfono');document.body.append(phone62);
+function showPhone62(){
+ title5(phone62,'Instalar en el teléfono');
+ const url='https://acontrerascg.github.io/mi-mapa-gta6/';
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const wide=matchMedia('(min-width: 760px) and (pointer: fine)').matches;
+ if(standalone)phone62.append(el('p','Ya abriste My Leonida desde su icono.'));
+ if(wide){
+  const img=el('img','');img.width=img.height=164;img.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAACCklEQVR4nO2azW7DMAyD+Q17/1fmDpLsdKe6wBq7U3po0xCwLOiHooP15PX1LLCRjWxkI/8F8luSiN8WkowlsqyOJ3fbeQryW1L4SwgZISFLyLie3G7nKcjwpwifOgOUuPd8credZyJxRGR+8d7VPw45kxs/OvMdq38EMvO9WD2SMNWaLk+O2dEO/sxYxBgTPd74IUpP2dEG/vw9czo+1d7/bvUPRUYQErST4ExxjwTsYucByAtfslSV04zi2XxpHRnZjSybcJ+FDcxisIGdByBzsEwvMhg8MormlC49ZUcb5HvOmVk8Zcg/nZPn/XYehsQ4XJnp7kFB6fl9Od8ZnacSP9I9/dn5vogMOcnpwBRDgn9mt9/Dzv2RVT8l4UsZVdZSur8vIWs+ili0pjdDFBkV4JgdbYAEUk2ObMeSPdWmXew8B2kPAVlJmIozVc/aws7tkbJ9kT1cdMnzLoLVp+xoB2RNQWMcQpPIyx2fi8ik70aejNOOKtD60iqfvwzxKcs/0Pzu76v+rLN3FbUfvtVoUqfsaA/+eSGe42Qz32zA9PsMz14P74d4sk3DoErNlxb9OQ6KnaR+6kyT0Z+yoy2QeUhECU2EUJ8CfeshLyJd5xwWJs43Tff3l5EeTGnoyK3Pr9fP+X5IzkakOKLmn68ggZRAQrLLII0bd3wu8vnbVm9kIxvZyHORP0fe8oqjPtQSAAAAAElFTkSuQmCC';img.alt='Código QR para abrir My Leonida en tu teléfono';
+  phone62.append(img,el('p','Escanea el código con la cámara del teléfono para abrir el mapa.'))
+ }
+ const copy=btn('Copiar enlace',async()=>{
+  try{await navigator.clipboard.writeText(url);copy.textContent='Enlace copiado'}
+  catch{const field=el('input','');field.value=url;field.readOnly=true;field.setAttribute('aria-label','Enlace del mapa');copy.replaceWith(field);field.select()}
+ },phone62,'wide5');
+ const tabs=el('div','','qualityOptions62'),steps=el('ol','');
+ phone62.append(el('h3','Elige tu teléfono'),tabs,steps);
+ const guides={
+  iPhone:['Abre My Leonida en Safari.','Toca Compartir. Si no aparece, abre el menú de Safari y elige Compartir.','Elige Agregar a pantalla de inicio. Si falta, busca Editar acciones al final de la lista.','Activa Abrir como app web si aparece y toca Agregar.'],
+  Android:['Abre My Leonida en Chrome.','Toca ⋮ y elige Agregar a la pantalla principal o Instalar y crear acceso directo.','Toca Instalar y confirma. Si solo aparece Crear acceso directo, puedes usarlo para abrir el mapa.']
+ };
+ function show(platform){
+  for(const tab of tabs.children)tab.setAttribute('aria-pressed',tab.textContent===platform);
+  steps.replaceChildren(...guides[platform].map(s=>el('li',s)))
+ }
+ for(const p of Object.keys(guides))btn(p,()=>show(p),tabs,'');
+ show(/Android/i.test(navigator.userAgent)?'Android':'iPhone');
+ phone62.append(el('h3','Conserva tu progreso'),el('p','Antes de cambiar de navegador o dispositivo, abre Puntos → Exportar. Si tus marcas no aparecen al abrir el icono, usa Puntos → Importar con esa copia.'),el('p','Abre la app con internet la primera vez. Visita las zonas que quieras consultar sin conexión para guardar sus detalles.'));
+ phone62.showModal();phone62.scrollTop=0
+}
+function offerInstall62(){
+ const dismissed=key+'-install-hint-v1';
+ const standalone=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+ const mobile=/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||matchMedia('(pointer: coarse) and (max-width: 600px)').matches;
+ if(!mobile||standalone())return;
+ try{if(localStorage.getItem(dismissed))return}catch{}
+ const bar=el('aside','','offer62');bar.setAttribute('aria-label','Instalación de My Leonida');
+ bar.append(el('strong','Agregar a pantalla de inicio'));
+ function hide(){bar.remove();try{localStorage.setItem(dismissed,'1')}catch{}}
+ btn('Ver pasos',()=>{hide();showPhone62()},bar,'primary');
+ const close=btn('×',hide,bar,'');close.setAttribute('aria-label','Ocultar aviso de instalación');
+ document.body.append(bar);
+ window.addEventListener('appinstalled',hide,{once:true});
+ window.addEventListener('pageshow',()=>{if(standalone())bar.remove()})
+}
+offerInstall62();
+
+const settingsBefore=settings;settings=()=>{results.append(quality62.picker());btn('Agregar a pantalla de inicio',()=>{catalog.close();showPhone62()});btn('Apariencia · '+modes[appearance],()=>{catalog.close();showLook()});settingsBefore()};
 draw5();
 })();
 
@@ -5373,7 +5458,10 @@ draw5();
  let travelled61=false,refresh61=0,settle61=0,busy61=false,painted61=null,pad61=0;
  const requests61=new Set();
  function detailedGround(co,si,ct,st,rx,ry,p,visible){
-  const z=Math.max(2,Math.min(5,Math.round(Math.log2(s)),Math.floor(Math.log2(256*Math.sqrt(48*ct/(w*h))*s))));
+  const profile=quality62.spec;
+  let z=Math.max(2,Math.min(profile.max,Math.round(Math.log2(s))+profile.bias,Math.floor(Math.log2(256*Math.sqrt(profile.tiles*ct/(w*h))*s))));
+  while(z>2&&(Math.ceil(rx*2*2**z/256)+1)*(Math.ceil(ry*2*2**z/256)+1)>110)z--;
+  canvas.dataset.nativeZoom=z;
   const rows=layer.showBuildings&&layer.detail?atlas61.grid(z,cx-rx,cy-ry,cx+rx,cy+ry).filter(r=>{
    const u=r.x+r.size/2-cx,v=r.y+r.size/2-cy,pad=r.size*.71;
    return Math.abs(u*co-v*si)<w/(2*s)+pad&&Math.abs(u*si+v*co)<h/(2*s*ct)+pad
@@ -5403,7 +5491,7 @@ draw5();
    }
    roofs=tiles.length;
    if(roofs){
-    const rise=Math.min(14,s*.19*st),n=busy61?1:Math.min(6,Math.ceil(rise/2));
+    const rise=Math.min(14,s*.19*st),n=busy61?1:Math.min(profile.steps,Math.ceil(rise/2));
     for(let k=0;k<=n;k++){
      const shift=rise*k/n/(ct*s);
      for(const {x,y,size,m} of tiles){
@@ -5432,7 +5520,7 @@ draw5();
 
  const buffer=document.createElement('canvas'),bg=buffer.getContext('2d');let pixels,zbuf;
  function towers(co,si,ct,st,style){
-  const Q=Math.min(ratio,Math.sqrt(1100000/(w*h))),W0=Math.round(w*Q),H0=Math.round(h*Q),scale=s*Q;
+  const Q=Math.min(ratio,Math.sqrt(quality62.spec.mesh/(w*h))),W0=Math.round(w*Q),H0=Math.round(h*Q),scale=s*Q;
   const list=models60.filter(f=>{
    const x=(f.a+f.c)/2-cx,y=(f.b+f.d)/2-cy,R=s*(f.c-f.a+f.d-f.b)/2;
    return Math.abs(s*(x*co-y*si))<w/2+R&&Math.abs(s*ct*(si*x+co*y))<h/2+R+s*st*f.peak
@@ -5494,6 +5582,15 @@ draw5();
  const styleBtn=control(menu,'Game Style','Game Style',()=>{game3=!game3;schedule()});
  control(menu,'Downtown','Downtown',()=>{travelled61=true;cx=290.6;cy=322.6;s=clamp(Math.min(d.clientWidth/15,d.clientHeight/18),22,62);a=.18;tilt=.94;game3=true;schedule()});
  const padBtn=control(menu,'H','Helipuertos en azoteas',()=>{padsOn=!padsOn;schedule()});
+ const selector=el('select','');selector.setAttribute('aria-label','Calidad gráfica en 3D');
+ for(const q of quality62.options)selector.add(new Option(q,q));
+ selector.value=quality62.mode;menu.append(selector);
+ let redraw62=false;
+ selector.onchange=()=>quality62.set(selector.value);
+ window.addEventListener('quality62',()=>{
+  selector.value=quality62.mode;
+  if(d.open){redraw62=true;busy61=false;schedule()}
+ });
  const credit=el('a','GTADB.ORG y colaboradores · CC BY 4.0','credit6');
  credit.href='https://github.com/rolux/gtadb.org/tree/main/leonida/data';credit.target='_blank';credit.rel='noopener';d.append(credit);
  function paint(){
@@ -5501,7 +5598,9 @@ draw5();
   pad61=Math.min(130,Math.round(Math.min(d.clientWidth,d.clientHeight)*.20));
   w=d.clientWidth+2*pad61;h=d.clientHeight+2*pad61;
   canvas.style.cssText='will-change:transform;position:absolute;left:-'+pad61+'px;top:-'+pad61+'px;width:'+w+'px;height:'+h+'px;';
-  ratio=Math.min(2,devicePixelRatio||1,Math.sqrt(2400000/(w*h)));painted61={cx,cy,a,tilt,s};
+  const profile=quality62.spec;
+  ratio=Math.min(profile.dpi,(devicePixelRatio||1)*profile.scale,Math.sqrt(profile.pixels/(w*h)));
+  canvas.dataset.quality=quality62.mode;painted61={cx,cy,a,tilt,s};
   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
   }
@@ -5588,7 +5687,7 @@ draw5();
  };
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(fingers.delete(e.pointerId)&&!fingers.size){busy61=false;clearTimeout(settle61);schedule()}};
  canvas.onwheel=e=>{e.preventDefault();busy61=true;idle61();change(Math.exp(-clamp(e.deltaY,-120,120)*.002))};
- d.onclose=()=>{clearTimeout(settle61);busy61=false;painted61=null;pixels=null;zbuf=null;buffer.width=1;fingers.clear();cancelAnimationFrame(frame);frame=0};
+ d.onclose=()=>{if(redraw62){layer.redraw();redraw62=false}clearTimeout(settle61);busy61=false;painted61=null;pixels=null;zbuf=null;buffer.width=1;fingers.clear();cancelAnimationFrame(frame);frame=0};
  window.addEventListener('resize',schedule);
  const open=control($('zoom'),'3D','Vista 3D',()=>{
   const c=map.getCenter();cx=c.lng;cy=-c.lat;s=clamp(2**map.getZoom(),20,160);a=0;tilt=.84;
