@@ -30,7 +30,7 @@ progress{width:100%;height:9px;accent-color:#ff91c8}
 @media(max-height:510px){#catalog[open]{display:block;overflow:auto}#results{overflow:visible}.tabs{margin:6px 0}#guide{bottom:var(--bottom)}}
 @media(max-width:355px){#menu{gap:6px;font-size:14px;padding:6px 9px}#lookup{right:70px}.tabs button{font-size:13px}}
 
-/* Leonida Rosa 5 · mobile shell */
+/* My Leonida 5 · mobile shell */
 :root{--glass5:linear-gradient(140deg,#301b40ed,#151023ef);--line5:1px solid #ffd5ee33;--bottom5:max(14px,env(safe-area-inset-bottom));--accent5:#ff86c5}
 :root[data-look=oled]{--glass5:#000;--line5:1px solid #333}
 body{font-family:system-ui,-apple-system,sans-serif}
