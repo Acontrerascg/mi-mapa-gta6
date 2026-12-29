@@ -4926,6 +4926,7 @@ document.querySelectorAll('dialog').forEach(d=>{
 });
 styles[2]={...styles[1],sea:'#251b43',shallow:'#443162',land:'#4a365b',urban:'#70455e',sand:'#be767c',park:'#3e5266',building:'#935977',paved:'#79566e',edge:'#b06a98',street:'#d094b6',minor:'#ac7595',main:'#ffbfab',highway:'#ff809d',rail:'#c299ca',curb:'#492443'};
 styles[3]={...styles[1],sea:'#000000',shallow:'#070709',land:'#151519',urban:'#26262c',sand:'#38343c',park:'#15211b',street:'#81818c',building:'#36363d',highway:'#ffa9ce'};
+layer.showBuildings=styleState.buildings!==false;
 const modes={day:'Día',night:'Noche',sunset:'Miami Sunset',oled:'OLED'};
 function applyLook(){
  const root=document.documentElement;
@@ -4934,7 +4935,7 @@ function applyLook(){
  setTheme(Object.keys(modes).indexOf(appearance));$('theme').innerHTML=svg(icons.sun);$('theme').setAttribute('aria-label','Apariencia');
  root.style.setProperty('--map-sea',styles[theme].sea);
  document.querySelector('meta[name="theme-color"]').content=styles[theme].sea;
- try{localStorage.setItem(look,JSON.stringify({mode:appearance,accent,size}))}catch{}
+ try{localStorage.setItem(look,JSON.stringify({mode:appearance,accent,size,buildings:layer.showBuildings}))}catch{}
  plot()
 }
 function showLook(){
@@ -4943,6 +4944,11 @@ function showLook(){
  const b=btn(label,()=>{appearance=id;applyLook();showLook()},group,'mode5 '+id);
  b.setAttribute('aria-pressed',id===appearance)
  }
+ const roofs=el('label','','switch'),toggle=el('input','');
+ toggle.type='checkbox';toggle.checked=layer.showBuildings;
+ toggle.onchange=()=>{layer.showBuildings=toggle.checked;applyLook()};
+ roofs.append(toggle,el('span','Casas y edificios'));shade.append(roofs);
+ shade.append(el('small','Acércate para ver los contornos. La cobertura varía según la zona.'));
  shade.append(el('h3','Color de los controles'));const row=el('div','','swatches5');shade.append(row);
  palette.forEach((c,i)=>{const b=btn(c===accent?'✓':'',()=>{accent=c;applyLook();showLook()},row,'swatch5');b.style.background=c;b.setAttribute('aria-label',['Rosa','Coral','Menta','Lavanda','Azul'][i])});
  shade.append(el('h3','Tamaño de los marcadores'));const sizes=el('div','','row');shade.append(sizes);
