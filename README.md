@@ -4,7 +4,7 @@ Mapa comunitario en español para GitHub Pages. Abre la raíz del sitio en Safar
 
 ## Explorar
 
-El capítulo inicial es 3. Explorar → Ajustes permite cambiarlo. Se ocultan los datos sin capítulo confirmado hasta activar la opción en Capas. El filtro usa requisitos explícitos de la comunidad y una regla conservadora de capítulo 3 para las dos series de grafitis. No es una guía exhaustiva de desbloqueos. En modo protegido los nombres de puntos adicionales se sustituyen por números. Las fotos se solicitan a la fuente solo al abrir las pistas y necesitan conexión. Los textos originales pueden estar en inglés y revelar detalles.
+El capítulo inicial es 3. Ajustes permite cambiarlo. Los nombres se ven siempre salvo que actives «Ocultar nombres con spoilers». El filtro usa requisitos explícitos de la comunidad y una regla conservadora de capítulo 3 para las dos series de grafitis. No es una guía exhaustiva de desbloqueos. Las fotos se solicitan a la fuente solo al abrir las pistas y necesitan conexión. Los textos originales pueden estar en inglés y revelar detalles.
 
 Se puede buscar por nombre, zona y nota. El contador inferior usa las capas activas, Progreso usa todo el catálogo permitido. El porcentaje es el de marcadores encontrados, no el porcentaje de territorio recorrido. Las etiquetas de zonas y calles son aproximadas y parciales.
 
@@ -22,13 +22,25 @@ Low, Mid y High se guardan por dispositivo. Mid es el nivel inicial. Las teselas
 
 Apariencia → Intensidad del azul tiene Original, Realzado (inicial) y Fuerte. Realza las huellas que el mapa comunitario ya dibuja en azul. No confirma que se pueda entrar. Las entradas verificadas se registran por ID y con fuente en `entradas.js`, que hoy está vacío. Tras editarlo, cambia también la versión en `sw.js`, `index.html`, `explore.js` y `edificios.js`.
 
-## Catálogo
+## Guía
 
-El botón Catálogo de la barra abre 6.023 fichas en once categorías. «Guaridas y bases» sale de `qa/operaciones.py`; el resto, de la investigación. `catalogo-datos.js` es el índice y `datos/` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
+El botón Guía abre tres pestañas. **Catálogo** tiene 8.150 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
 
 El avance y los favoritos usan el guardado de siempre: entran en Exportar, Restaurar y Supabase con el prefijo `cat:`. Si una ficha equivale a un marcador del mapa, ambos comparten estado. Las cartas repetidas cuentan una vez.
 
-La carpeta `qa/` está en el kit de entrega, no en el repositorio. Para cargar otra tanda: `python qa/base_datos.py CARPETA` con los diez JSON y `puntos.csv`. Valida, compacta y comprueba que nada cambió. Después sube la versión en `sw.js`, `index.html` y las marcas `revision` y `version65` de los `.js`.
+La carpeta `qa/` está en el kit de entrega, no en el repositorio. Para cargar otra tanda: `python qa/base_datos.py CARPETA` con los JSON por categoría y `puntos.csv`. El archivo en inglés se genera aparte, a partir de los mismos datos. Valida, compacta y comprueba que nada cambió. Después sube la versión en `sw.js`, `index.html` y las marcas `revision` y `version65` de los `.js`.
+
+## Mis puntos
+
+Arrastrar o tocar el mapa solo lo mueve. Para crear un punto usa 📍, clic derecho en PC o mantén pulsado en el teléfono. Cada punto tiene nombre, nota, icono y color, y el icono lo separa por categoría en Puntos. `icon` y `color` son campos opcionales del guardado versión 1: las copias anteriores siguen valiendo. Si abres una copia nueva en una versión vieja de la app, esa versión ignora el icono y el color.
+
+## Computadora
+
+El botón de pantalla completa (o la tecla F) quita las barras del navegador. Ajustes → App de escritorio instala My Leonida como app web, con icono y ventana propia. Lo hace el navegador: Edge y Chrome en Windows, Mac y Linux, y Safari en Mac. No es un ejecutable.
+
+## Idioma
+
+Ajustes → Idioma cambia entre español e inglés. `idioma.js` sustituye los textos al mostrarlos con `datos-idioma-en.json`, que solo se descarga si se elige inglés. Tus nombres y notas no se traducen. Los nombres propios del juego quedan como están.
 
 ## Zonas, ruta, enlaces y cuenta
 
@@ -38,7 +50,7 @@ La carpeta `qa/` está en el kit de entrega, no en el repositorio. Para cargar o
 
 Exporta tus puntos antes de actualizar. Usa siempre la misma dirección web. Mis puntos → Exportar incluye favoritos, progreso y notas. Ajustes permite recuperar el guardado anterior cuando hay espacio. La instalación en pantalla de inicio puede usar almacenamiento independiente. El JSON no contiene credenciales.
 
-Opcionalmente crea un proyecto dedicado de Supabase, ejecuta supabase.sql una vez, crea tu usuario de correo y contraseña en Authentication y deshabilita registros abiertos para uso personal. Configura en cloud.js la URL https://<proyecto>.supabase.co y exclusivamente la clave pública sb_publishable_… del proyecto. Nunca publiques claves secretas ni service_role. Cambia la versión del caché en sw.js antes de publicar. En ambos dispositivos entra en Explorar → Ajustes. La sesión se conserva en memoria y se requiere iniciar sesión de nuevo si se cierra o expira. La copia remota se revisa al guardar y cada 30 segundos con la app abierta. Las versiones divergentes se resuelven eligiendo una de las dos. Exporta antes de resolverlas. La ruta y preferencias son locales.
+Opcionalmente crea un proyecto dedicado de Supabase, ejecuta supabase.sql una vez, crea tu usuario de correo y contraseña en Authentication y deshabilita registros abiertos para uso personal. Configura en cloud.js la URL https://<proyecto>.supabase.co y exclusivamente la clave pública sb_publishable_… del proyecto. Nunca publiques claves secretas ni service_role. Cambia la versión del caché en sw.js antes de publicar. En ambos dispositivos entra en Ajustes. La sesión se conserva en memoria y se requiere iniciar sesión de nuevo si se cierra o expira. La copia remota se revisa al guardar y cada 30 segundos con la app abierta. Las versiones divergentes se resuelven eligiendo una de las dos. Exporta antes de resolverlas. La ruta y preferencias son locales.
 
 ## Créditos
 

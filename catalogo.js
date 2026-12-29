@@ -1,20 +1,21 @@
-/* My Leonida · catalogo.js · revision 6.7.1
+/* My Leonida · catalogo.js · revision 7.0.0
    Catálogo por categorías, cargadas solo al abrirlas. El progreso usa el mismo guardado del
    mapa (encontrados y favoritos), así que entra en la copia, en Restaurar y en Supabase.
    Una ficha enlazada con un marcador existente comparte su estado y nunca lo duplica. */
 const catalogo65=(()=>{
 'use strict';
-const tipos={carro:['Carros','🚘'],moto:['Motos','🏍️'],barco:['Barcos','🚤'],aereo:['Aéreos','✈️'],arma:['Armas','🎯'],accesorio:['Accesorios de armas','🔧'],ropa:['Ropa','👕'],lentes:['Lentes','🕶️'],gorra:['Gorras','🧢'],calzado:['Calzado','👟'],peinado:['Peinados','💇'],tatuaje:['Tatuajes','🖋️'],tuneo:['Talleres y tuneo','🛠️'],encuentro:['Encuentros aleatorios','⚡'],easteregg:['Easter eggs','👽'],misterio:['Misterios','🔎'],coleccionable:['Coleccionables','💎'],oceano:['Puntos del océano','🤿'],snapmatic:['Snapmatic y perdibles','📸'],interior:['Valor en interiores','💰'],entrada:['Entradas de edificios','🚪'],mejora:['Mejoras permanentes','💪'],guarida:['Guaridas de bandas','🏴'],base:['Base militar','🪖']};
+const tipos={carro:['Carros','🚘'],moto:['Motos','🏍️'],barco:['Barcos','🚤'],aereo:['Aéreos','✈️'],arma:['Armas','🎯'],accesorio:['Accesorios de armas','🔧'],ropa:['Ropa','👕'],lentes:['Lentes','🕶️'],gorra:['Gorras','🧢'],calzado:['Calzado','👟'],peinado:['Peinados','💇'],tatuaje:['Tatuajes','🖋️'],tuneo:['Talleres y tuneo','🛠️'],encuentro:['Encuentros aleatorios','⚡'],easteregg:['Easter eggs','👽'],misterio:['Misterios','🔎'],coleccionable:['Coleccionables','💎'],oceano:['Puntos del océano','🤿'],snapmatic:['Snapmatic y perdibles','📸'],interior:['Valor en interiores','💰'],entrada:['Entradas de edificios','🚪'],mejora:['Mejoras permanentes','💪'],guarida:['Guaridas de bandas','🏴'],base:['Base militar','🪖'],cita:['Romance y citas','💞'],mision:['Misiones escondidas','🗝️'],guia:['Guías y tips','💡']};
 const quien={jason:'Jason',lucia:'Lucia',ambos:'Ambos'},confianza={confirmado:'Confirmado',probable:'Probable','sin-confirmar':'Sin confirmar'};
 // La palabra cambia según el tipo: se encuentra, se consigue, se visita o se completa.
-const verbo=t=>['coleccionable','oceano','easteregg'].includes(t)?['encontrado','Marcar encontrado','Encontrado']:['tuneo','interior','entrada','base'].includes(t)?['visitado','Marcar visitado','Visitado']:['encuentro','misterio','snapmatic','mejora','guarida'].includes(t)?['completado','Marcar completado','Completado']:['conseguido','Marcar conseguido','Conseguido'];
+const verbo=t=>t==='guia'?['leído','Marcar leído','Leído']:['coleccionable','oceano','easteregg'].includes(t)?['encontrado','Marcar encontrado','Encontrado']:['tuneo','interior','entrada','base'].includes(t)?['visitado','Marcar visitado','Visitado']:['encuentro','misterio','snapmatic','mejora','guarida','cita','mision'].includes(t)?['completado','Marcar completado','Completado']:['conseguido','Marcar conseguido','Conseguido'];
 // Tipos cuyo nombre ya puede revelar historia.
-const sensible=new Set(['encuentro','easteregg','misterio','snapmatic','interior','entrada','mejora']);
+const sensible=new Set(['encuentro','easteregg','misterio','snapmatic','interior','entrada','mejora','cita','mision']);
 const libre=new Set(['carro','moto','barco','aereo','arma','accesorio']);
 const dataKey=key+'-catalogo-fichas-v1',oldKey=key+'-catalogo-v1',LIMIT=2500000;
 const datos=typeof catalogoDatos==='object'&&Array.isArray(catalogoDatos.categorias)?catalogoDatos:{categorias:[],origenes:{}};
 const cats=new Map(datos.categorias.map(c=>[c.id,c])),loaded=new Map(),waiting=new Map(),byRow=new Map(),byOrigin=new Map(),units=new Map();
-if(!['mask','show','hide'].includes(opts.catUnknown))opts.catUnknown='mask';
+// Los nombres se ven de entrada. Quien quiera, los oculta desde el catálogo o Ajustes.
+if(opts.catNames!==1||!['mask','show','hide'].includes(opts.catUnknown)){opts.catUnknown='show';opts.catNames=1}
 const text=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const https=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}};
 const zoneCache=new Map();
@@ -28,7 +29,7 @@ function expand(o,cat){
  return o.r.map(r=>{
   const {s,u,...f}=r;f.cat=cat;f.capitulo??=null;f.confianza||='probable';f.obtener||=[];
   f.fuentes=s.map(i=>({url:o.s[i][0],nombre:o.s[i][1],oficial:!!o.s[i][2]}));
-  f.ubicaciones=u.map(a=>({x:a[0],y:a[1],zona:a[2],origen:a[3],unico:!!a[4]}));return f
+  f.ubicaciones=u.map(a=>({x:a[0],y:a[1],zona:a[2],origen:a[3],unico:!!a[4],aprox:!!a[5]}));return f
  })
 }
 function index(rows,cat){
@@ -52,7 +53,7 @@ function load(id){
  }
  return waiting.get(id)
 }
-const loadAll=()=>Promise.all([...cats.keys()].map(load));
+const loadAll=()=>Promise.all([...cats.keys()].map(load)),loadExtra=()=>loadRadio();
 // Fichas propias cargadas a mano desde un archivo JSON.
 function clean(r){
  if(!r||typeof r!=='object')return 'no es una ficha';
@@ -84,6 +85,7 @@ function loadOwn(){
 // ----------------------------------------------------------- progreso ---
 const cid=f=>'cat:'+f.id;
 // Marcadores del mapa que representan justo esta ficha y ninguna otra.
+const comoTitulo=f=>['mision','cita','encuentro','misterio','mejora','guia','snapmatic'].includes(f.tipo)?'Qué hacer':'Cómo conseguirlo';
 const own=f=>f.ubicaciones.filter(u=>u.unico&&byId.has(u.origen)).map(u=>u.origen);
 const links=f=>{const a=own(f);return f.ubicaciones.length===1&&a.length===1||libre.has(f.tipo)?a:[]};
 const has=(set,f)=>units.get(f.unit).some(g=>set.has(cid(g))||links(g).some(id=>set.has(id)));
@@ -106,46 +108,270 @@ try{
 // ----------------------------------------------------------- spoilers ---
 const revealed=new Set();
 const future=f=>opts.chapter!==0&&f.capitulo!==null&&f.capitulo>opts.chapter;
-const unknown=f=>opts.chapter!==0&&f.capitulo===null;
+const unknown=f=>f.capitulo===null;
 const seen=f=>!future(f)&&!(unknown(f)&&opts.catUnknown==='hide');
 const masked=f=>unknown(f)&&opts.catUnknown==='mask'&&sensible.has(f.tipo)&&!revealed.has(f.id);
 const title=f=>masked(f)?tipos[f.tipo][0]+' · nombre oculto':f.nombre;
 const where=f=>f.ubicaciones.length?[...new Set(f.ubicaciones.map(u=>zoneName(u)||u.zona||'Leonida'))]:[];
 
 // ----------------------------------------------------------- interfaz ---
-const d=el('dialog','');d.id='catalogo65';d.setAttribute('aria-label','Catálogo');document.body.append(d);
+const d=el('dialog','');d.id='catalogo65';d.setAttribute('aria-label','Guía');document.body.append(d);
 let page=0,view=null;
 const fresh=cat=>({cat,q:'',tipo:'',serie:'',estado:'todos',zona:'',conf:'',limit:40});
 function top(name,back){
  page++;d.replaceChildren();const h=el('header','');if(back){const b=btn('‹',back,h,'close');b.setAttribute('aria-label','Volver')}
- h.append(el('h2',name));const c=btn('×',()=>d.close(),h,'close');c.setAttribute('aria-label','Cerrar catálogo');d.append(h);if(!d.open)d.showModal();d.scrollTop=0;return page
+ h.append(el('h2',name));const c=btn('×',()=>d.close(),h,'close');c.setAttribute('aria-label','Cerrar guía');d.append(h);if(!d.open)d.showModal();d.scrollTop=0;return page
 }
 const credit=()=>{const p=el('p','Datos del mapa: ','credit66');for(const [t,u] of [['Open GTA 6 Map (fbritoferreira)','https://github.com/fbritoferreira/gta6'],['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';p.append(a,' · ')}p.append('Selección, traducción y agrupación adaptadas.');return p};
 function count(id){
  const rows=loaded.get(id);if(!rows)return '';
  const p=pieces(rows),n=p.filter(done).length;return id==='E'?n+' vistos':n+' de '+p.length
 }
+// Clases de guías que son listas del juego, no consejos: van en Catálogo.
+const listas=[['Historia principal','📜','Misiones principales'],['Pedido de vehículo','📋','Pedidos de vehículos'],['Venta de botín','💵','Dónde vender botín'],['Vivienda','🏠','Viviendas']];
+const claseIcono={'Controles ocultos':'🎮','Consejos ocultos':'🤫','Perfil profesional':'🕴️',Dinero:'💰',Romance:'💞',Progreso:'🏆',Pesca:'🎣',Armas:'🎯',Snapmatic:'📸','Exploración':'🧭','Ultimate Edition':'◆'};
+let tab='catalogo';
+function tabs(){
+ const t=el('div','','tabs7');t.setAttribute('role','tablist');d.append(t);
+ for(const [k,n] of [['catalogo','📖 Catálogo'],['tips','💡 Tips'],['ayuda','❓ Cómo usar']]){const b=btn(n,()=>{tab=k;home()},t,'');b.setAttribute('role','tab');b.setAttribute('aria-selected',tab===k)}
+}
+function steps(f,box){
+ if(f.descripcion)box.append(el('p',f.descripcion));
+ if(f.obtener.length===1)box.append(el('p',f.obtener[0]));
+ else if(f.obtener.length){const o=el(f.clase==='Pesca'||f.id==='guia-trofeos'?'ul':'ol','');for(const s of f.obtener)o.append(el('li',s));box.append(o)}
+}
+// Todos los consejos en una página: se abren ahí mismo, sin entrar en otra ficha.
+async function tips(){
+ const at=top('Guía');view=null;tabs();
+ const p=el('p','Cargando…');p.setAttribute('role','status');d.append(p);
+ try{await load('N')}catch{if(at!==page)return;p.textContent=navigator.onLine?'No se pudo cargar. Revisa la conexión.':'Los tips aún no están guardados en el dispositivo. Ábrelos una vez con conexión.';btn('Reintentar',tips,d,'primary wide5');return}
+ if(at!==page)return;p.remove();
+ const big=el('div','','cats66 big7');d.append(big);for(const [i,n,x,fn] of [['📺','TV y consola','Tu configuración ideal',pantalla],['📻','Radio','Emisoras y canciones',radios]]){const b=btn('',fn,big,''),k=el('i',i);k.setAttribute('aria-hidden','true');b.append(k,el('b',n),el('small',x))}
+ const find=el('input','');find.type='search';find.placeholder='Buscar en los tips';find.setAttribute('aria-label','Buscar en los tips');d.append(find);
+ const none=el('p','Sin resultados.');none.hidden=true;const fuera=new Set(listas.map(l=>l[0])),groups=[];
+ const rows=loaded.get('N').filter(f=>!fuera.has(f.clase)&&seen(f)),orden=Object.keys(claseIcono);
+ for(const c of [...new Set(rows.map(f=>f.clase))].sort((a,b)=>orden.indexOf(a)-orden.indexOf(b))){
+  const g=el('section','');g.append(el('h3',(claseIcono[c]||'💡')+' '+c));const cards=[];
+  for(const f of rows.filter(f=>f.clase===c)){
+   const t=el('details','','tip7'),s=el('summary',(done(f)?'✓ ':'')+f.nombre);t.append(s);steps(f,t);
+   const row=el('div','','row');t.append(row);const b=btn(done(f)?'✓ Leído':'Marcar leído',()=>{if(mark(()=>found,f)){const ok=done(f);b.textContent=ok?'✓ Leído':'Marcar leído';b.setAttribute('aria-pressed',ok);s.textContent=(ok?'✓ ':'')+f.nombre}},row,'');b.setAttribute('aria-pressed',done(f));
+   btn('Fuentes y más',()=>show(f,tips),row,'');cards.push([t,keyOf(f)]);g.append(t)
+  }
+  groups.push([g,cards]);d.append(g)
+ }
+ d.append(none);
+ find.oninput=()=>{const w=textKey(find.value.trim()).split(/\s+/).filter(Boolean);let n=0;for(const [g,cards] of groups){let k=0;for(const [t,key] of cards){const ok=w.every(x=>key.includes(x));t.hidden=!ok;if(ok)k++}g.hidden=!k;n+=k}none.hidden=!!n;if(w.length&&n<=4)for(const [,cards] of groups)for(const [t] of cards)t.open=!t.hidden}
+}
+const keyOf=f=>{
+ if(f.key)return f.key;const t=[f.tipo==='aereo'?isHeli(f)?'helicoptero':'avion':'',...(f.objetos||[]).map(o=>o[0]),f.nombre,f.marca,f.clase,f.tienda,f.exclusivo,f.edificio,f.descripcion,...(f.cat==='N'?f.obtener:[])].filter(Boolean);
+ // En inglés se puede buscar con las palabras de los dos idiomas.
+ return f.key=textKey((window.en7?.ready?[...t,...t.map(en7.tr)]:t).join(' '))
+};
+// ------------------------------------------------------------- radio ---
+let radio=null;
+const loadRadio=async()=>{if(radio)return radio;const r=await fetch('datos-radio.json?h=172708ef9264',{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('HTTP '+r.status);const o=await r.json();if(o?.v!==1)throw Error();return radio=o};
+const abreRadio={'The Vault Radio':'Visita la discoteca The Vault, busca el cartel de la máscara de gas rosa y escanéalo con el teléfono.','The Sniper of La Perle':'Encuentra y escanea sus cuatro carteles.'};
+async function radios(){
+ const at=top('Radio',home);view=null;const p=el('p','Cargando…');p.setAttribute('role','status');d.append(p);
+ try{await loadRadio()}catch{if(at!==page)return;p.textContent=navigator.onLine?'No se pudo cargar. Revisa la conexión.':'La radio aún no está guardada en el dispositivo. Ábrela una vez con conexión.';btn('Reintentar',radios,d,'primary wide5');return}
+ if(at!==page)return;
+ const find=el('input','');find.type='search';find.placeholder='Artista, canción o emisora';find.setAttribute('aria-label','Buscar en la radio');d.append(find);d.append(p);
+ const box=el('div','');d.append(box);let wait;
+ function draw(){
+  const w=textKey(find.value.trim()).split(/\s+/).filter(Boolean),out=[];let n=0;
+  for(const e of radio.e){
+   const whole=w.length&&w.every(x=>textKey(e.n).includes(x)),rows=!w.length||whole?e.c:e.c.filter(c=>w.every(x=>textKey(c[0]+' '+c[1]).includes(x)));
+   if(w.length&&!rows.length&&!whole)continue;n+=rows.length;
+   const b=el('details','','tip7 radio7'),s=el('summary',''),name=el('span',(e.n==='Fuera de la radio'?'🎬 ':abreRadio[e.n]?'🔒 ':'📻 ')+e.n);if(e.n!=='Fuera de la radio')name.translate=false;
+   s.append(name,el('small',e.c.length?rows.length+(rows.length===1?' canción':' canciones'):'Hablada'));b.append(s);b.open=!!w.length&&(whole||n<=40);
+   // El contenido se crea al abrir: son casi 900 canciones.
+   const fill=()=>{if(b.dataset.ok||!b.open)return;b.dataset.ok=1;
+    b.append(el('p',e.g));if(e.h){const q=el('p',''),names=el('span',e.h);names.translate=false;q.append(el('b','Locutores: '),names);b.append(q)}
+    if(abreRadio[e.n]){const q=el('p','');q.append(el('b','Cómo desbloquearla: '),abreRadio[e.n]);b.append(q)}
+    const l=el('ul','','songs7');l.translate=false;for(const [a,t,nueva] of rows){const i=el('li','');i.append(el('b',t),el('small',a));if(nueva)i.append(el('u','★'));l.append(i)}if(rows.length)b.append(l)};
+   b.ontoggle=fill;fill();out.push(b)
+  }
+  p.textContent=w.length?n+' resultados':radio.e.reduce((a,e)=>a+e.c.length,0)+' canciones · '+radio.e.filter(e=>e.n!=='Fuera de la radio').length+' emisoras · ★ inédita hasta el juego';
+  box.replaceChildren(...(out.length?out:[el('p','Sin resultados.')]))
+ }
+ find.oninput=()=>{clearTimeout(wait);wait=setTimeout(draw,160)};draw();
+ const c=el('p','Títulos y artistas según los créditos recogidos por ','credit66'),a=el('a',radio.fuente[0]);a.href=radio.fuente[1];a.target='_blank';a.rel='noopener noreferrer';c.append(a,'.');d.append(c)
+}
+// ------------------------------------------------------ TV y consola ---
+// [modelo, panel, brillo medido en nits (ventana del 10 %), 120 Hz con VRR: 1 sí, 0 no, 2 sin comprobar]
+const teles={
+ LG:[['B4','OLED',656,1],['B5','OLED',632,1],['B6','OLED',780,1],['C4','OLED',1100,1],['C5','OLED',1200,1],['C6','OLED',1355,1],['G4','OLED',1600,1],['G5','OLED',2200,1],['QNED80T','LED',591,0]],
+ Samsung:[['S85F','OLED',777,1],['S90D','OLED',1187,1],['S90F','OLED',1155,1],['S90H','OLED',1497,1],['S95F','OLED',2000,1],['QN90D','Mini LED',2192,1],['QN90F','Mini LED',2109,1],['Q80D','LED',1000,1],['Q60D','LED',384,0],['DU8000','LED',324,0],['DU7200','LED',268,0]],
+ Sony:[['A95L','OLED',1400,1],['Bravia 8','OLED',815,1],['Bravia 8 II','OLED',1800,1],['Bravia 7','Mini LED',1355,1],['Bravia 9','Mini LED',2400,1],['X90L','LED',1200,1]],
+ TCL:[['QM8K / C8K','Mini LED',2000,1],['QM7K','Mini LED',1733,1],['QM7 (QM751G)','Mini LED',1732,1],['QM7L','Mini LED',2270,2],['QM6K','Mini LED',700,1],['Q6 (Q650G)','LED',498,2]],
+ Hisense:[['U8N','Mini LED',2851,1],['U8QG','Mini LED',3685,1],['U7N','Mini LED',1074,1],['U7SG','Mini LED',2867,2],['U6N','Mini LED',651,2],['U6SF Pro','Mini LED',1265,2]],
+ Panasonic:[['Z95A','OLED',1700,1]],
+ 'Otra TV':[['OLED de 2022 o antes','OLED',750,2],['Mini LED','Mini LED',1200,2],['LED 4K económica','LED',400,0],['Sin HDR','SDR',0,0]]
+};
+const consolas={ps5:['PS5','1440p escalado a 4K. Casi siempre a 30 fps, con bajadas leves en la acción.'],pro:['PS5 Pro','1440p con PSSR a 4K y sombras con trazado de rayos. La imagen más limpia y estable.'],xsx:['Xbox Series X','1440p escalado a 4K. 30 fps con bajadas en peleas grandes, que el VRR disimula.'],xss:['Xbox Series S','720p escalado a 1080p. Es la que más baja de 30 fps, así que el VRR ayuda más.']};
+const menuTele={
+ LG:['Modo de imagen: Optimizador de juegos (Game Optimizer).','Mapeo de tonos HDR: HGIG.','TruMotion: apagado.'],
+ Samsung:['Conexión → Modo Juego: encendido.','En los ajustes del Modo Juego, HGiG: encendido.','Auto Motion Plus: apagado.'],
+ Sony:['Modo de imagen: Juego.','HGiG si aparece. Si no, mapeo de tonos dinámico apagado.','Motionflow: apagado.'],
+ otra:['Modo de imagen: Juego.','HGiG si aparece. Si no, mapeo de tonos dinámico apagado.','Suavizado de movimiento: apagado.']
+};
+const teleKey=key+'-tv',tv=(()=>{const base={t:[],c:['ps5'],luz:'oscura'};try{const o=JSON.parse(localStorage.getItem(teleKey));if(o&&Array.isArray(o.t)&&Array.isArray(o.c))return {t:o.t.filter(i=>buscaTele(i)).slice(0,6),c:o.c.filter(i=>Object.hasOwn(consolas,i)),luz:o.luz==='clara'?'clara':'oscura'}}catch{}return base})();
+function buscaTele(id){const [m,n]=String(id).split('|');const r=Object.hasOwn(teles,m)&&teles[m].find(x=>x[0]===n);return r?{marca:m,nombre:n,panel:r[1],nits:r[2],hz:r[3]}:null}
+// HDTVTest midió que con Paper White 35 el juego entrega cerca de la mitad de Max Brightness; con 50 lo respeta.
+function valores(t,luz){
+ const cap=v=>Math.min(2000,Math.round(v/50)*50);
+ return luz==='clara'?{max:cap(t.nits),papel:50,negro:20}:{max:t.nits>=1000?2000:cap(t.nits*2),papel:35,negro:20}
+}
+function pantalla(){
+ top('TV y consola',home);view=null;const guarda=()=>{try{localStorage.setItem(teleKey,JSON.stringify(tv))}catch{}};
+ d.append(el('p','Elige una o varias TVs y consolas. Cada combinación tiene su configuración.'));
+ const pick=el('select','');pick.setAttribute('aria-label','Añadir una TV');pick.add(new Option('+ Añadir una TV',''));
+ for(const [m,list] of Object.entries(teles)){const g=el('optgroup','');g.label=m;for(const x of list)g.append(new Option(x[0]+' · '+x[1],m+'|'+x[0]));pick.append(g)}
+ pick.onchange=()=>{const v=pick.value;pick.value='';if(!v||tv.t.includes(v))return;if(tv.t.length>=6){alert('Puedes comparar hasta 6 TVs. Quita una para añadir otra.');return}tv.t.push(v);guarda();draw()};
+ d.append(pick);const mine=el('div','','chips7 wrap7');d.append(mine);
+ d.append(el('h3','Consolas'));const cons=el('div','','chips7 wrap7');cons.setAttribute('role','group');cons.setAttribute('aria-label','Consolas');d.append(cons);
+ for(const [id,[n]] of Object.entries(consolas)){const b=btn(n,()=>{tv.c=tv.c.includes(id)?tv.c.filter(x=>x!==id):[...tv.c,id];guarda();draw()},cons,'');b.dataset.c=id;b.translate=false}
+ d.append(el('h3','Luz de la habitación'));options65(d,'Luz de la habitación',[['oscura','🌙 Oscura'],['clara','☀️ Con luz']],tv.luz,v=>{tv.luz=v;guarda();draw()});
+ const box=el('div','');d.append(box);
+ const lista=(host,title,rows)=>{host.append(el('h4',title));const u=el('ul','');for(const r of rows.filter(Boolean))u.append(el('li',r));host.append(u)};
+ function draw(){
+  mine.replaceChildren();for(const id of tv.t){const b=btn(id.replace('|',' ')+' ×',()=>{tv.t=tv.t.filter(x=>x!==id);guarda();draw()},mine,'');b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Quitar '+id.replace('|',' '))}
+  for(const b of cons.children)b.setAttribute('aria-pressed',tv.c.includes(b.dataset.c));
+  box.replaceChildren();
+  if(!tv.t.length||!tv.c.length){box.append(el('p',!tv.t.length?'Añade tu TV para ver la configuración. Si no está, usa «Otra TV».':'Elige al menos una consola.'));return}
+  let first=true;
+  for(const id of tv.t)for(const c of Object.keys(consolas).filter(x=>tv.c.includes(x))){
+   const t=buscaTele(id),xbox=c[0]==='x',v=valores(t,tv.luz),a=el('details','','tip7 tv7');a.open=first;first=false;
+   const s=el('summary',(t.marca==='Otra TV'?t.nombre:t.marca+' '+t.nombre)+' + '+consolas[c][0]);a.append(s,el('p',consolas[c][1]));
+   if(t.nits){
+    a.append(el('h4','En el juego · Settings → Display → HDR Calibration'));const g=el('div','','nums7');a.append(g);
+    for(const [n,x] of [['Max Brightness',v.max],['Paper White',v.papel],['Black Levels',v.negro]]){const q=el('div','');q.translate=false;q.append(el('small',n),el('b',x));g.append(q)}
+    a.append(el('p','Black Levels: con la luz apagada, bájalo a 0 y súbelo hasta que el dibujo del fondo apenas se vea. Suele quedar cerca de 20.'))
+   }else a.append(el('p','Sin HDR, usa Brightness Calibration y súbelo hasta que el símbolo apenas se vea.'));
+   lista(a,'En la TV',[...(menuTele[t.marca]||menuTele.otra),'Nitidez baja y reducción de ruido apagada.']);
+   lista(a,'En la consola',xbox?[t.nits?'Permitir HDR10: activado.':'','Modo automático de baja latencia: activado.',t.hz===1?'Frecuencia de 120 Hz y frecuencia variable (VRR): activadas. El juego sigue a 30 fps, pero las bajadas se notan menos.':t.hz===2?'Si tu TV admite 120 Hz con VRR, activa los dos. Las bajadas de fps se notan menos.':'Deja 60 Hz. Esta TV no ofrece 120 Hz con VRR.']:[t.nits?'HDR: activado cuando sea compatible.':'','ALLM: automático.','120 Hz y VRR no cambian nada: el juego va a 30 fps y el VRR de PS5 empieza a 48.',c==='pro'?'Mejorar la calidad de imagen PSSR: activado.':'']);
+   if(t.nits)a.append(el('p',(t.marca==='Otra TV'?'Cálculo para unos ':'Brillo medido por laboratorios: unos ')+t.nits+' nits. El juego ignora la calibración HDR de la consola y usa la suya.','credit66'));
+   box.append(a)
+  }
+  const note=el('section','','zone65');note.append(el('h3','Vale para todas'));const u=el('ul','');for(const x of ['El juego no tiene modo de 40 ni de 60 fps en ninguna consola.','Motion Blur viene en 3. Bájalo a 0–2 si la imagen te parece borrosa al girar.','Son puntos de partida, no valores oficiales de Rockstar. Ajusta a tu gusto.'])u.append(el('li',x));note.append(u);
+  const f=el('p','Fuentes: ','credit66');for(const [n,url] of [['HDTVTest','https://www.hdtvtest.co.uk/news/gta-6-in-hdr-appears-too-dark-but-is-it-broken-or-not'],['CouchSetup','https://couchsetup.com/gta-6-best-tv-settings/'],['Six Star Base','https://www.sixstarbase.com/app/tools/hdr-settings'],['Digital Foundry (Endgame Tools)','https://endgametools.com/en/gta-6/news/gta-6-30-fps-target']]){const l=el('a',n);l.href=url;l.target='_blank';l.rel='noopener noreferrer';f.append(l,' · ')}
+  note.append(f);box.append(note)
+ }
+ draw()
+}
+// Ayuda. Usa los mismos iconos que hay en pantalla, copiados de sus botones.
+const ayudas=[
+ ['👋','Empieza aquí',[
+  ['1','Mueve el mapa','Arrastra con el dedo o el ratón. Pellizca, usa la rueda o los botones + y − para acercarte.'],
+  ['2','Elige qué quieres ver','En Capas activas o quitas categorías: tiendas, cajas fuertes, coleccionables y más.','capas'],
+  ['3','Toca un símbolo','Se abre su ficha con el nombre, pistas y botones para marcarlo o guardarlo.'],
+  ['4','Marca lo que ya hiciste','Tu avance se guarda solo en este dispositivo y se ve en Capas → Progreso.','progreso'],
+  ['5','Pon tu capítulo','En Ajustes, di por dónde vas en la historia para no ver spoilers de más adelante.','ajustes']]],
+ ['🧭','La barra de abajo',[
+  ['#guide','Capas','Decide qué aparece en el mapa. También filtra por ciudad o barrio y por pendientes o completados.','capas'],
+  ['#abrirCatalogo65','Guía','Todas las fichas del juego por secciones, los tips y esta ayuda.'],
+  ['#menu','Puntos','Los lugares que marcas tú, con nombre, nota, icono y color.','puntos'],
+  ['#area','Territorio','Pinta las zonas que ya recorriste y mira cuánto te falta.','territorio'],
+  ['#nav','Ruta','Une hasta 12 paradas en el mejor orden, siguiendo las calles.','ruta'],
+  ['#prefs','Ajustes','Idioma, capítulo, calidad gráfica, apariencia, copias y cuenta.','ajustes']]],
+ ['🖐️','Los botones sobre el mapa',[
+  ['#lookup','Buscar','Encuentra lugares, calles, categorías o tus notas.','buscar'],
+  ['#theme','Apariencia','Cambia el estilo del mapa, el color de los controles y el tamaño de los símbolos.','apariencia'],
+  ['0 %','Logo y porcentaje','Muestra cuánto territorio llevas explorado. Al tocarlo abre Territorio.','territorio'],
+  ['📍','Añadir punto','Púlsalo y luego toca el lugar. En PC también sirve el clic derecho y en teléfono mantener pulsado.','punto'],
+  ['3D','Vista 3D','Muestra la ciudad con edificios en relieve. Sales con ✕ Salir de 3D.','3d'],
+  ['+ −','Acercar y alejar','Hacen lo mismo que pellizcar la pantalla.'],
+  ['#fit','Mapa completo','Vuelve a mostrar toda Leonida.','todo'],
+  ['#full7','Pantalla completa','Solo en computadora. Quita las barras del navegador. También con la tecla F; Escape para salir.'],
+  ['#hide67','Ocultar interfaz','Quita los botones para ver solo el mapa. El ojo que queda los devuelve.']]],
+ ['🗺️','Los símbolos del mapa',[
+  ['tag:+6','Círculo con +','Hay varios lugares juntos. Tócalo para acercarte y separarlos.'],
+  ['tag:💰','Círculo con dibujo','Un lugar. El dibujo indica su categoría, la misma que ves en Capas.'],
+  ['tag:✓','Círculo con ✓','Ya lo completaste. En Capas puedes ocultarlos o verlos en gris.','capas'],
+  ['star','Estrella o icono con borde de color','Es un punto tuyo. Tócalo para editarlo.','puntos'],
+  ['box:#5470b8','Edificio azul oscuro','El mapa del juego lo dibuja como entrable. Puede haber errores.'],
+  ['box:#a9bbe2','Edificio azul claro','No consta que se pueda entrar.'],
+  ['🚪','Puerta','Señala un edificio entrable. Actívala en Capas → Entradas a edificios y acércate.','capas']]],
+ ['📇','La ficha de un lugar',[
+  ['✓','Marcar','Lo cuenta como hecho, encontrado o conseguido. Púlsalo otra vez para deshacer.'],
+  ['★','Favorito','Lo guarda aparte. En Capas, «Solo favoritos» los deja solos en el mapa.','capas'],
+  ['#nav','+ Ruta','Añade el lugar como parada de tu ruta.'],
+  ['📝','Mi nota','Escribe lo que quieras recordar de ese lugar.'],
+  ['🔗','Compartir','Crea un enlace que abre ese mismo lugar en otro teléfono o PC.']]],
+ ['🔖','Las etiquetas de la Guía',[
+  ['⚠','Perdible','Puedes perderlo si avanzas en la historia. La ficha dice hasta cuándo, si se sabe.','perdibles'],
+  ['◆','Ultimate','Depende de la edición Ultimate del juego.','ultimate'],
+  ['dot:#19e3c5','Confirmado','Lo respalda Rockstar o dos fuentes distintas.'],
+  ['dot:#ffc861','Probable','Viene de una buena fuente, sin segunda confirmación.'],
+  ['dot:#ff8d8d','Sin confirmar','Dato dudoso. Tómalo como una pista.'],
+  ['🙈','Ocultar nombres con spoilers','Tapa los nombres que podrían contar la historia. Viene apagado.']]],
+ ['🏙️','Los botones de la vista 3D',[
+  ['✕','Salir de 3D','Vuelve al mapa normal en el mismo lugar.'],
+  ['🚁','Helipuertos','Muestra las H y los helicópteros que se han visto ahí.'],
+  ['↶ ↷','Girar','Gira la cámara. También puedes hacerlo con dos dedos.'],
+  ['N','Norte','Vuelve a poner el norte arriba.'],
+  ['↓ ↑','Inclinar','↓ mira más desde arriba. ↑ mira más de lado.'],
+  ['⌖','Edificio cercano','Te lleva al edificio más próximo si te perdiste.'],
+  ['Mid','Calidad','Low va más fluido. High se ve más nítido y gasta más batería.']]],
+ ['🎨','Territorio y Ruta',[
+  ['🖌️','Pintar recorrido','Acerca el mapa y pasa el dedo por donde ya estuviste. Pulsa Listo al terminar.','territorio'],
+  ['🌫️','Niebla','Oscurece lo que aún no has visitado.'],
+  ['🔥','Calor','Colorea según cuántas veces pasaste por cada zona.'],
+  ['✅','Completar visitadas','Marca de una vez los lugares que están en lo que pintaste.'],
+  ['#nav','Hacer una ruta','Añade paradas con + Ruta, elige dónde empiezas y pulsa Optimizar y ver ruta.','ruta']]],
+ ['💾','Guardar, instalar y usar sin internet',[
+  ['💾','Guardado automático','Todo queda en este navegador. Si borras sus datos, se pierde.'],
+  ['↓','Exportar','Descarga una copia con tus puntos y progreso. Hazlo antes de cambiar de teléfono.','puntos'],
+  ['↑','Importar','Recupera esa copia en otro dispositivo sin borrar lo que ya tengas.','puntos'],
+  ['📱','Instalar en el teléfono','En Ajustes, Agregar a la pantalla de inicio explica los pasos para iPhone y Android.','ajustes'],
+  ['💻','App de escritorio','En la computadora, Ajustes → App de escritorio la instala con su propio icono y ventana.'],
+  ['✈️','Sin conexión','Lo que ya abriste sigue disponible. Al final del Catálogo puedes guardar todas las fichas.']]]];
+function signo(k){
+ const s=el('span','','sign7');s.setAttribute('aria-hidden','true');const [kind,v]=k.split(/:(.+)/);
+ if(k[0]==='#'){const svg=document.querySelector(k+' svg');if(svg)s.append(svg.cloneNode(true));else s.textContent=document.querySelector(k)?.textContent.trim().slice(0,2)||'•'}
+ else if(kind==='tag')s.append(el('i',v,'tag '+(v==='✓'?'done':v[0]==='+'?'group':'extraPin new6')));
+ else if(k==='star')s.append(badge7({icon:'estrella',color:'#ffd23f'}));
+ else if(kind==='box'||kind==='dot'){const i=el('i','',kind+'7');i.style.background=v;s.append(i)}
+ else s.textContent=k;
+ return s
+}
+const irA={capas:()=>$('guide').click(),progreso:()=>{$('guide').click();$('stats').click()},ajustes:()=>$('prefs').click(),puntos:()=>$('menu').click(),territorio:()=>$('area').click(),ruta:()=>$('nav').click(),buscar:()=>$('lookup').click(),apariencia:()=>$('theme').click(),punto:()=>$('add7').click(),'3d':()=>$('orbitOpen').click(),todo:()=>$('fit').click()};
+function ayuda(){
+ top('Guía');view=null;tabs();
+ d.append(el('p','Toca un tema para abrirlo. «Probar» te lleva a esa parte de la app.'));
+ ayudas.forEach(([icon,name,rows],n)=>{
+  const t=el('details','','tip7 help7');t.open=!n;t.append(el('summary',icon+' '+name));d.append(t);
+  for(const [k,title,text,go] of rows){
+   const r=el('div','','use7'),c=el('div','');c.append(el('b',title),el('p',text));r.append(signo(k),c);t.append(r);
+   if(go)btn('Probar',()=>{if(['favoritos','perdibles','ultimate'].includes(go)){tab='catalogo';view={...fresh('*'),estado:go};list();return}d.close();irA[go]()},r,'try7').setAttribute('aria-label','Probar: '+title)
+  }
+ })
+}
 function home(){
- top('Catálogo');view=null;
- const find=el('input','');find.type='search';find.placeholder='Buscar en todo el catálogo';find.setAttribute('aria-label','Buscar en todo el catálogo');d.append(find);
+ if(tab==='tips')return tips();if(tab==='ayuda')return ayuda();
+ top('Guía');view=null;tabs();
+ const find=el('input','');find.type='search';find.placeholder='Buscar en toda la guía';find.setAttribute('aria-label','Buscar en toda la guía');d.append(find);
  const run=()=>{if(find.value.trim().length>1){view={...fresh('*'),q:find.value.trim()};list()}};
  let wait;find.oninput=()=>{clearTimeout(wait);wait=setTimeout(()=>{if(d.contains(find))run()},450)};find.onkeydown=e=>{if(e.key==='Enter'){clearTimeout(wait);run()}};
  const row=el('div','','row');d.append(row);
  btn('★ Favoritos',()=>{view={...fresh('*'),estado:'favoritos'};list()},row,'');btn('⚠ Perdibles',()=>{view={...fresh('*'),estado:'perdibles'};list()},row,'');btn('◆ Ultimate',()=>{view={...fresh('*'),estado:'ultimate'};list()},row,'');
- const grid=el('div','','cats66');d.append(grid);
- for(const c of [...cats.values()].sort((a,b)=>(b.id==='K')-(a.id==='K'))){
-  const b=btn('',()=>{view=fresh(c.id);list()},grid,''),i=el('i',c.icono);i.setAttribute('aria-hidden','true');
-  b.append(i,el('b',c.nombre),el('small',count(c.id)||c.fichas.toLocaleString('es')+' fichas'));b.dataset.cat=c.id;if(c.id==='K')b.classList.add('wide67')
- }
- if(cats.has('I')){const b=btn('',()=>{view={...fresh('I'),tipo:'entrada',nombre:'Entradas a edificios'};list()},grid,''),i=el('i','🚪');i.setAttribute('aria-hidden','true');b.append(i,el('b','Entradas a edificios'),el('small',(cats.get('I').tipos.entrada||0)+' fichas'));b.dataset.cat='entrada'}
- if(cats.has('A')){const b=btn('',()=>{view={...fresh('A'),tipo:'aereo',nombre:'Helicópteros y aviones'};list()},grid,''),i=el('i','🚁');i.setAttribute('aria-hidden','true');b.append(i,el('b','Helicópteros y aviones'),el('small',(cats.get('A').tipos.aereo||0)+' fichas'));b.dataset.cat='aereo'}
- if(cats.has('A')){const b=btn('',()=>{view={...fresh('A'),tipo:'barco',nombre:'Vehículos acuáticos'};list()},grid,''),i=el('i','🚤');i.setAttribute('aria-hidden','true');b.append(i,el('b','Vehículos acuáticos'),el('small',(cats.get('A').tipos.barco||0)+' fichas'));b.dataset.cat='barco'}
+ // Todas las categorías pesan igual y se reparten en cuatro secciones.
+ let grid;const seccion=(name,ids)=>{const g=el('section','','sec7');g.append(el('h3',name));grid=el('div','','cats66');g.append(grid);d.append(g);for(const id of ids)poner[id]?.()};
+ const tile=(icon,name,note,id,fn)=>{const b=btn('',fn,grid,''),i=el('i',icon);i.setAttribute('aria-hidden','true');b.append(i,el('b',name),el('small',note));b.dataset.cat=id};
+ const fichas=n=>(n||0).toLocaleString('es')+' fichas',poner={};
+ for(const c of cats.values())if(c.id!=='N')poner[c.id]=()=>tile(c.icono,c.nombre,count(c.id)||fichas(c.fichas),c.id,()=>{view=fresh(c.id);list()});
+ for(const [cat,tipo,icon,name] of [['I','entrada','🚪','Entradas a edificios'],['A','aereo','🚁','Helicópteros y aviones'],['A','barco','🚤','Vehículos acuáticos']])if(cats.has(cat))poner[tipo]=()=>tile(icon,name,fichas(cats.get(cat).tipos[tipo]),tipo,()=>{view={...fresh(cat),tipo,nombre:name};list()});
+ if(cats.has('N'))for(const [serie,icon,name] of listas)poner[serie]=()=>tile(icon,name,fichas(cats.get('N').clases?.[serie]),serie,()=>{view={...fresh('N'),serie,nombre:name};list()});
+ poner.radio=()=>tile('📻','Radio','Emisoras y canciones','radio',radios);
+ poner.mios=()=>tile('📍','Mis puntos marcados',points.length+' puntos','mios',()=>{d.close();$('menu').click()});
+ seccion('🛍️ Tiendas',['A','aereo','barco','B','C','D','Venta de botín','Vivienda']);
+ seccion('🎯 Actividades',['G','L','J','H','radio']);
+ seccion('📜 Misiones y encuentros',['Historia principal','M','E','K','Pedido de vehículo']);
+ seccion('👽 Secretos',['F','I','entrada']);
+ seccion('📍 Mis puntos',['mios','X']);
  const box=el('section','','zone65');d.append(box);box.append(el('h3','Spoilers'));
  box.append(el('p',opts.chapter?'Vas por el capítulo '+opts.chapter+'. Lo confirmado para después queda oculto. Cámbialo en Ajustes.':'Ves todos los capítulos. Cámbialo en Ajustes.'));
- if(opts.chapter){
-  box.append(el('h3','Fichas de capítulo desconocido'));const s=el('select','');s.setAttribute('aria-label','Fichas de capítulo desconocido');
-  for(const [v,t] of [['mask','Tapar nombres que revelan historia'],['show','Mostrar todo'],['hide','Ocultar las fichas']])s.add(new Option(t,v));
-  s.value=opts.catUnknown;s.onchange=()=>{opts.catUnknown=s.value;revealed.clear();storePrefs();drawPins()};box.append(s);
+ box.append(veil());{
   const all=[...cats.values()].filter(c=>c.id!=='X'),n=all.reduce((a,c)=>a+c.sinCapitulo,0);if(n)box.append(el('p',n.toLocaleString('es')+' de '+all.reduce((a,c)=>a+c.fichas,0).toLocaleString('es')+' fichas no tienen capítulo conocido.'))
  }
  const tools=el('details','','family6');tools.append(el('summary','Sin conexión y fichas propias'));d.append(tools);manage(tools);d.append(credit())
@@ -164,7 +390,8 @@ async function list(){
  let wait;find.oninput=()=>{clearTimeout(wait);wait=setTimeout(()=>{v.q=find.value;v.limit=40;draw()},140)};
  const chips=el('div','','qualityOptions62');chips.setAttribute('role','group');chips.setAttribute('aria-label','Estado');d.append(chips);
  for(const [k,t] of [['todos','Todos'],['faltan','Faltan'],['tengo','Hechos'],['favoritos','★'],['perdibles','⚠'],['ultimate','◆']]){const b=btn(t,()=>{v.estado=k;v.limit=40;draw()},chips,'');b.dataset.k=k;if(t.length===1)b.setAttribute('aria-label',{favoritos:'Favoritos',perdibles:'Perdibles',ultimate:'Edición Ultimate'}[k])}
- const more=el('details','','family6'),sum=el('summary','Filtros');more.append(sum);d.append(more);more.open=!!(v.tipo&&!v.nombre||v.serie&&id!=='K'||v.zona||v.conf);
+ if(all.some(f=>sensible.has(f.tipo)&&unknown(f)))d.append(veil(()=>{v.limit=40;draw()}));
+ const more=el('details','','family6'),sum=el('summary','Filtros');more.append(sum);d.append(more);more.open=!!((v.tipo||v.serie&&id!=='K')&&!v.nombre||v.zona||v.conf);
  const tally=(rows,fn)=>{const m=new Map();for(const f of rows)for(const k of fn(f))m.set(k,(m.get(k)||0)+1);return m};
  function choose(label,prop,entries){
   if(entries.length<2&&!v[prop])return;const s=el('select','');s.setAttribute('aria-label',label);s.add(new Option(label==='Banda'?'Todas las bandas':label+' · todos',''));
@@ -179,15 +406,14 @@ async function list(){
  const box=el('div','','list65 cards66');d.append(box);let shown=[];
  function draw(){
   for(const b of chips.children)b.setAttribute('aria-pressed',b.dataset.k===v.estado);
-  const n=['tipo','serie','zona','conf'].filter(k=>v[k]).length;sum.textContent=n?'Filtros · '+n:'Filtros';
+  const n=['tipo','serie','zona','conf'].filter(k=>v[k]&&!(v.nombre&&(k==='tipo'||k==='serie'))).length;sum.textContent=n?'Filtros · '+n:'Filtros';
   const words=textKey(v.q.trim()).split(/\s+/).filter(Boolean);
   shown=open.filter(f=>{
    if(v.tipo&&f.tipo!==v.tipo||v.serie&&f.clase!==v.serie||v.conf&&f.confianza!==v.conf||v.zona&&!where(f).includes(v.zona))return false;
    if(v.estado==='ultimate'?!ultimate(f):v.estado==='perdibles'?!f.perdible:v.estado==='favoritos'?!starred(f):v.estado==='tengo'?!done(f):v.estado==='faltan'&&done(f))return false;
    if(!words.length)return true;
    if(masked(f))return words.every(w=>textKey(tipos[f.tipo][0]+' '+where(f).join(' ')).includes(w));
-   f.key??=textKey([f.tipo==='aereo'?isHeli(f)?'helicoptero':'avion':'',...(f.objetos||[]).map(o=>o[0]),f.nombre,f.marca,f.clase,f.tienda,f.exclusivo,f.edificio,f.descripcion].filter(Boolean).join(' '));
-   const z=textKey(where(f).join(' '));return words.every(w=>f.key.includes(w)||z.includes(w))
+   const k=keyOf(f),z=textKey(where(f).join(' '));return words.every(w=>k.includes(w)||z.includes(w))
   });
   const p=pieces(shown),n1=p.filter(done).length;
   info.textContent=!shown.length?'Sin resultados con estos filtros.':id==='E'?shown.length+' avistamientos · '+n1+' completados':n1+' de '+p.length+(p.length<shown.length?' piezas · '+shown.length+' ubicaciones':' hechos');
@@ -200,7 +426,7 @@ async function list(){
   }
   if(shown.length>v.limit)btn('Ver más · '+(shown.length-v.limit).toLocaleString('es'),()=>{v.limit+=60;const y=d.scrollTop;draw();d.scrollTop=y},box)
  }
- if(id!=='*'&&cats.get(id).nota)d.append(el('p',cats.get(id).nota));d.append(credit());draw();if(v.y){d.scrollTop=v.y;v.y=0}
+ if(id!=='*'&&id!=='N'&&cats.get(id).nota)d.append(el('p',cats.get(id).nota));d.append(credit());draw();if(v.y){d.scrollTop=v.y;v.y=0}
 }
 // Captura comunitaria del marcador enlazado, si la fuente del mapa la tiene.
 const photo67=id=>{const p=byId.get(id);return p?.photo&&/^screenshots\/[a-zA-Z0-9._-]+$/.test(p.photo)?{url:'https://gta6.fbritoferreira.com/'+p.photo}:null};
@@ -231,9 +457,9 @@ function hideouts(rows,box){
 // Objetos clave de una guarida: foto, lugar, código y marcador propio.
 function objects(f){
  const got=f.objetos.filter(o=>o[2]&&found.has(o[2])).length,n=f.objetos.filter(o=>o[2]).length;
- d.append(el('h3','Objetos clave'+(n?' · '+got+' de '+n:'')));const box=el('div','','keys67');d.append(box);
+ d.append(el('h3',(f.tipo==='mision'?'Lugares y objetos':'Objetos clave')+(n?' · '+got+' de '+n:'')));const box=el('div','','keys67');d.append(box);
  for(const [name,at,id,code] of f.objetos){
-  const c=el('section',''),pic=el('div','','pic67'),p=id&&byId.get(id),src=p&&photo67(id),t=el('div','');pic.append(el('i',icon67(name)));
+  const c=el('section',''),pic=el('div','','pic67'),p=id&&byId.get(id),src=p&&photo67(id),t=el('div','');pic.append(el('i',f.tipo==='mision'?'📍':icon67(name)));
   if(src){const g=new Image();g.alt=name;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>g.remove();g.src=src.url;pic.append(g)}
   t.append(el('b',name));if(at)t.append(el('p',at));if(code)t.append(el('span','Código '+code,'code67'));
   c.append(pic,t);
@@ -262,6 +488,11 @@ function padList(){
 const ultimate=f=>!/ultimate/i.test(f.exclusivo||'')?'':/sin afirmar/.test(f.exclusivo)?'Incluido con la edición Ultimate. La fuente no confirma que sea exclusivo.':'Exclusivo de la edición Ultimate.';
 for(const p of locations)if(p.edition==='ultimate'||p.title&&/rideout customs|one.eyed willie|sara.s unisex|stock 305|goodtime gear|illegal goods store/i.test(p.title))p.hint='Exclusivo de la edición Ultimate'+(p.region?' · '+p.region:'');
 // Hueco de foto. Mientras no haya una con permiso, muestra el icono del tipo.
+const veilSet=v=>{opts.catUnknown=v?'mask':'show';revealed.clear();storePrefs();drawPins()};
+function veil(after){
+ const l=el('label','','switch veil67'),i=el('input','');i.type='checkbox';i.checked=opts.catUnknown==='mask';i.onchange=()=>{veilSet(i.checked);after?.()};
+ l.append(i,el('span','🙈 Ocultar nombres con spoilers'));return l
+}
 function media(f,hero){
  const m=el('div','','media67 t-'+f.tipo+(hero?' hero':'')),i=el('i',isHeli(f)?'🚁':tipos[f.tipo][1]),p=!masked(f)&&(f.fotos?.[0]||shot(f.ubicaciones.map(u=>u.origen)));i.setAttribute('aria-hidden','true');m.append(i);
  if(p){const g=new Image();g.alt=f.nombre;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>g.remove();g.src=p.url;m.append(g)}
@@ -270,9 +501,11 @@ function media(f,hero){
  if(done(f))m.append(el('b','✓'));if(starred(f))m.append(el('b','★','star'));if(ultimate(f)&&!masked(f))m.append(el('u','ULTIMATE'));return m
 }
 const back=()=>view?list():home();
-function show(f){
+let volver=null;
+function show(f,from){
+ volver=from||null;
  if(view&&d.querySelector('.list65'))view.y=d.scrollTop;
- top(title(f),back);
+ top(title(f),volver||back);
  if(masked(f)){
   d.append(el('p',tipos[f.tipo][0]+' de capítulo desconocido. Puede revelar historia.'));if(f.perdible)d.append(el('p','⚠ Marcado como perdible.','miss65'));
   btn('Revelar esta ficha',()=>{revealed.add(f.id);drawPins();show(f)},d,'primary wide5');return
@@ -284,23 +517,34 @@ function show(f){
  const line=(name,v)=>{if(v){const p=el('p','');p.append(el('b',name+': '),v);d.append(p)}};
  if(f.perdible)d.append(el('p','⚠ Perdible. '+(f.perdibleHasta||'La fuente no indica el momento exacto.'),'miss65'));
  const row=el('div','','row');d.append(row);
- btn(ok?'✓ '+label:action,()=>{if(mark(()=>found,f))show(f)},row,'primary').setAttribute('aria-pressed',ok);
- btn(fav?'★ Favorito':'☆ Favorito',()=>{if(mark(()=>favorites,f))show(f)},row,'').setAttribute('aria-pressed',fav);
+ btn(ok?'✓ '+label:action,()=>{if(mark(()=>found,f))show(f,volver)},row,'primary').setAttribute('aria-pressed',ok);
+ btn(fav?'★ Favorito':'☆ Favorito',()=>{if(mark(()=>favorites,f))show(f,volver)},row,'').setAttribute('aria-pressed',fav);
  const same=units.get(f.unit);if(same.length>1)d.append(el('p',(ok?'Ya tienes esta pieza. ':'')+'Tiene '+same.length+' ubicaciones conocidas y cuenta una sola vez.'));
  if(f.descripcion)d.append(el('p',f.descripcion));
  if(f.exclusivo&&f.exclusivo.replace(/[·,]?\s*ultimate edition.*$/i,'').trim())line('Exclusivo',f.exclusivo.replace(/[·,]?\s*ultimate edition.*$/i,'').trim());line('Tienda o taller',f.tienda);line('Precio',f.precio);line('Se activa',f.activador);line('Edificio',f.edificio);line('Acceso',f.acceso);
- if(f.objetos)objects(f);
+ // Encuentros que en realidad abren una misión escondida, y al revés.
+ const inicia=datos.inicia||{},ir=async(id,cat)=>{try{await load(cat);const g=byRow.get(id);if(g)show(g,()=>show(f,from))}catch{}};
+ if(inicia[f.id]){d.append(el('p','🗝️ Forma parte de una misión escondida, no es solo un encuentro aleatorio.','ultimate67'));btn('Ver misión escondida',()=>ir(inicia[f.id],'M'),d,'wide5')}
+ else if(f.tipo==='encuentro')d.append(el('p','⚡ Encuentro aleatorio. No consta que inicie una misión escondida.'));
+ if(f.tipo==='mision')for(const [e,m] of Object.entries(inicia))if(m===f.id)btn('Ver el encuentro con el que empieza',()=>ir(e,'E'),d,'wide5');
+ if(f.objetos&&f.tipo!=='mision')objects(f);
+ if(f.piezas){
+  d.append(el('h3','Accesorios compatibles'));const g=el('div','','parts7');d.append(g);
+  for(const [slot,list] of Object.entries(f.piezas)){const c=el('section','');c.append(el('b',slot));const u=el('ul','');for(const x of list)u.append(el('li',x));c.append(u);g.append(c)}
+ }
  if(f.mejora)line('Mejora',[f.mejora.stat,f.mejora.cantidad,quien[f.mejora.personaje]].filter(Boolean).join(' · '));
  if(f.resultados?.length){
   d.append(el('h3','Qué cambia según quién lo hace'));const g=el('div','','outcome65');d.append(g);
   for(const v of f.resultados){const c=el('section','',v.con);c.append(el('b',quien[v.con]));if(v.texto)c.append(el('p',v.texto));if(v.recompensa)c.append(el('small','Recompensa: '+v.recompensa));g.append(c)}
  }
- if(f.obtener.length===1)line('Cómo conseguirlo',f.obtener[0]);
- else if(f.obtener.length){d.append(el('h3','Cómo conseguirlo'));const o=el('ol','');for(const s of f.obtener)o.append(el('li',s));d.append(o)}
- if(f.fotos?.length)btn('Ver '+(f.fotos.length===1?'foto':f.fotos.length+' fotos'),e=>{const box=el('div','','photos65');for(const p of f.fotos){const i=new Image();i.alt=f.nombre;i.loading='lazy';i.referrerPolicy='no-referrer';i.onerror=()=>i.replaceWith(el('p','Foto no disponible.'));i.src=p.url;box.append(i,el('small',p.credito+' · '+p.permiso))}e.currentTarget.replaceWith(box)},d,'wide5');
+ if(f.obtener.length===1)line(comoTitulo(f),f.obtener[0]);
+ else if(f.obtener.length){d.append(el('h3',comoTitulo(f)));const o=el('ol','');for(const s of f.obtener)o.append(el('li',s));d.append(o)}
+ if(f.objetos&&f.tipo==='mision')objects(f);
+ if(f.fotos?.length)btn('Ver '+(f.fotos.length===1?'foto':f.fotos.length+' fotos'),e=>{const box=el('div','','photos65');for(const p of f.fotos){const i=new Image();i.alt=f.nombre;i.loading='lazy';i.referrerPolicy='no-referrer';i.onerror=()=>i.replaceWith(el('p','Foto no disponible.'));i.src=p.url;box.append(i,el('small',[p.credito,p.permiso].filter(Boolean).join(' · ')))}e.currentTarget.replaceWith(box)},d,'wide5');
+ for(const [url,name] of f.ver||[]){const p=el('p',''),a=el('a','Ver foto en '+name.split(' · ')[0]+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);d.append(p)}
  if(f.ubicaciones.length){
   btn(f.ubicaciones.length===1?'Mostrar en el mapa':'Mostrar '+f.ubicaciones.length+' lugares en el mapa',()=>showPins([f],f.nombre),d,'primary wide5');
-  d.append(el('p',(f.ubicaciones.length===1?'':'Lugares alternativos o avistamientos. ')+where(f).slice(0,6).join(', ')+'. El punto es el que marcó la fuente.'))
+  d.append(el('p',(f.ubicaciones.length===1?'':'Lugares alternativos o avistamientos. ')+where(f).slice(0,6).join(', ')+'. '+(f.ubicaciones.some(u=>u.aprox)?f.tipo==='entrada'?'Marca el edificio, no la puerta.':'Zona aproximada, no un punto exacto.':'El punto es el que marcó la fuente.')))
  }else{d.append(el('p','La fuente no publica un punto exacto.'));btn('Marcar un lugar yo mismo',()=>{d.close();moving={name:f.nombre.slice(0,80),category:'Personalizado',note:[tipos[f.tipo][0],f.tienda].filter(Boolean).join(' · ').slice(0,500)};$('cancel').hidden=false;message('Toca el lugar para guardarlo en Mis puntos',true)},d,'wide5')}
  if(f.cat!=='X')btn('Compartir ficha',()=>compartir65({ficha:f.id},f.nombre),d,'wide5');
  const src=el('details','','family6');src.append(el('summary','Fuentes · '+f.fuentes.length));d.append(src);
@@ -310,7 +554,7 @@ function show(f){
 }
 function manage(box){
  const p=el('p','Cada categoría se guarda al abrirla. Guarda todo si vas a estar sin conexión.');p.setAttribute('role','status');box.append(p);
- btn('Guardar todo el catálogo',async e=>{const b=e.currentTarget;b.disabled=true;p.textContent='Guardando…';try{await loadAll();p.textContent='Catálogo completo guardado en este dispositivo.'}catch{p.textContent='No se pudo guardar todo. Revisa la conexión.'}b.disabled=false},box,'wide5');
+ btn('Guardar todo el catálogo',async e=>{const b=e.currentTarget;b.disabled=true;p.textContent='Guardando…';try{await Promise.all([loadAll(),loadExtra()]);p.textContent='Catálogo completo guardado en este dispositivo.'}catch{p.textContent='No se pudo guardar todo. Revisa la conexión.'}b.disabled=false},box,'wide5');
  if(warn)box.append(el('p',warn));
  const file=el('input','');file.type='file';file.accept='.json,application/json';file.hidden=true;box.append(file);btn('Cargar fichas propias (JSON)',()=>file.click(),box,'wide5');
  file.onchange=async()=>{
@@ -383,7 +627,9 @@ const link=btn('Ver ficha del catálogo',async()=>{
  try{for(const id of datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||[])await load(id);const rows=(byOrigin.get(p.id)||[]).filter(seen);if(!rows.length)$('warning').textContent='No hay una ficha visible para este lugar.';else{info.close();view=null;if(rows.length===1)show(rows[0]);else{top(p.title);const box=el('div','','list65');d.append(box);for(const r of rows.slice(0,200)){const b=btn('',()=>{view=null;show(r)},box);b.append(el('i',done(r)?'✓':tipos[r.tipo][1]),el('span',title(r)),el('small',masked(r)?'':r.clase||''))}}}}
  catch{$('warning').textContent='No se pudo cargar el catálogo. Revisa la conexión.'}finally{link.disabled=false}
 },$('addroute').closest('.row').parentElement,'');link.id='verFicha66';$('more').before(link);
-const detailBefore=detail;detail=p=>{detailBefore(p);link.hidden=!datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||/^L\d+$/.test(p.id)&&![32,46,47,49,51].includes(p.g)};
+const detailBefore=detail;detail=p=>{detailBefore(p);
+ const emo=el('i',''),sign=symbols[p.g]||'📍';emo.setAttribute('aria-hidden','true');if(/\p{Extended_Pictographic}/u.test(sign))emo.textContent=sign;else if(window.rosaArtwork?.[p.g])emo.innerHTML=rosaArtwork[p.g];else emo.textContent='📍';$('kind').prepend(emo);
+ link.hidden=!datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||/^L\d+$/.test(p.id)&&![32,46,47,49,51].includes(p.g)};
 // ---------------------------------------------------- edificios entrables ---
 // Puerta sobre cada edificio que el mapa dibuja como entrable. Señala el edificio, no la
 // puerta exacta, y no lo confirma: se deduce de la imagen.
@@ -405,7 +651,7 @@ async function drawDoors(){
 }
 map.on('moveend',drawDoors);const refreshDoors=refresh;refresh=()=>{refreshDoors();drawDoors()};
 loadOwn();
-const book='<path d="M4 5a3 3 0 0 1 3-3h13v17H7a3 3 0 0 0-3 3zM4 19a3 3 0 0 1 3-3h13M9 7h6"/>',nav=el('button','','dockButton');nav.id='abrirCatalogo65';nav.innerHTML=art65.svg(book)+'<span>Catálogo</span>';nav.onclick=()=>{view=null;home()};$('guide').after(nav);
+const book='<path d="M4 5a3 3 0 0 1 3-3h13v17H7a3 3 0 0 0-3 3zM4 19a3 3 0 0 1 3-3h13M9 7h6"/>',nav=el('button','','dockButton');nav.id='abrirCatalogo65';nav.innerHTML=art65.svg(book)+'<span>Guía</span>';nav.onclick=()=>{view=null;tab='catalogo';home()};$('guide').after(nav);
 const layersBefore=renderLayers;renderLayers=()=>{
  layersBefore();const box=el('section','','layers67');box.append(el('h3','Lo más buscado'));
  const row=(icon,name,note,on,flip,open)=>{
@@ -414,7 +660,7 @@ const layersBefore=renderLayers;renderLayers=()=>{
   l.append(i,el('span',icon),el('span',name),t);r.append(l);const b=btn('Lista',open,r,'open67');b.setAttribute('aria-label','Abrir lista de '+name);box.append(r)
  };
  const go=(id,tipo='')=>()=>{catalog.close();view={...fresh(id),tipo};list()};
- for(const [id,name] of [['F','Easter eggs y misterios'],['E','Encuentros aleatorios'],['H','Snapmatic y perdibles'],['I','Interiores con algo de valor']])if(cats.has(id))row(cats.get(id).icono,name,cats.get(id).conPunto.toLocaleString('es'),opts.catOn.includes(id),on=>setLayer(id,on),go(id));
+ for(const [id,name] of [['F','Easter eggs y misterios'],['M','Misiones escondidas'],['E','Encuentros aleatorios'],['L','Romance y citas'],['H','Snapmatic y perdibles'],['I','Interiores con algo de valor']])if(cats.has(id))row(cats.get(id).icono,name,cats.get(id).conPunto.toLocaleString('es'),opts.catOn.includes(id),on=>setLayer(id,on),go(id));
  row('🚪','Entradas a edificios','al acercar',!!opts.doors,async on=>{opts.doors=on;storePrefs();await drawDoors();if(on&&map.getZoom()<4.4)message('Acerca el mapa para ver las puertas')},go('I','entrada'));
  if(cats.has('K'))row('🏴','Guaridas y bases',cats.get('K').conPunto,opts.catOn.includes('K'),on=>setLayer('K',on),go('K'));
  for(const [id,name] of [['J','Mejoras permanentes'],['G','Coleccionables y océano']])if(cats.has(id))row(cats.get(id).icono,name,cats.get(id).conPunto.toLocaleString('es'),opts.catOn.includes(id),on=>setLayer(id,on),go(id));
@@ -429,5 +675,5 @@ async function openId(id){
  if(!f)for(const c of cats.values()){if(c.id==='X'||!Object.keys(c.tipos).some(t=>id.startsWith(t+'-')))continue;try{await load(c.id)}catch{return 'offline'}f=byRow.get(id);if(f)break}
  if(!f)return 'missing';if(!seen(f))return 'hidden';view=null;show(f);return 'ok'
 }
-return {open:home,openId,load,loadAll,clean,done,find:id=>byRow.get(id),rows:id=>loaded.get(id),pieces,zoneName,get loaded(){return [...loaded.keys()]},get size(){return datos.categorias.reduce((n,c)=>n+c.fichas,0)}}
+return {open:home,help(){tab='ayuda';home()},openId,load,loadAll,clean,done,find:id=>byRow.get(id),rows:id=>loaded.get(id),pieces,zoneName,get loaded(){return [...loaded.keys()]},get size(){return datos.categorias.reduce((n,c)=>n+c.fichas,0)}}
 })();

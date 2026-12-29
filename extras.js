@@ -1,11 +1,17 @@
-/* My Leonida · extras.js · revision 6.7.1
+/* My Leonida · extras.js · revision 7.0.0
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
+// La fuente abrevia algunas regiones; se muestran con su nombre completo.
+for(const p of locations){const r={mariana:'Mariana County',lummox:'Lummox County',leonard:'Leonard County',kelly:'Kelly County',vice:'Vice City',keys:'Leonida Keys',grassrivers:'Grassrivers'}[p.region];if(r){p.hint=(p.hint||'').replace(p.region,()=>r);p.region=r}}
 // ------------------------------------------------------------- zonas ---
 const zones65=(()=>{
  const inside=(ring,x,y)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>y!==v>y&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
- const big=(window.districts65||[]).map(([name,rings])=>({name,test:p=>rings.some(r=>inside(r,p.x,p.y))}));
+ // Primero el rectángulo que encierra cada contorno: evita recorrerlo si el punto queda fuera.
+ const big=(window.districts65||[]).map(([name,rings])=>{
+  const boxed=rings.map(r=>{let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const [x,y] of r){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return [r,a,b,c,d]});
+  return {name,test:p=>boxed.some(([r,a,b,c,d])=>p.x>=a&&p.x<=c&&p.y>=b&&p.y<=d&&inside(r,p.x,p.y))}
+ });
  const road=/\b(blvd|boulevard|ave|avenue|dr|drive|road|route|st|street)\b/i,wide=/county|^leonida$/i;
  const small=atlasNames.filter(a=>a[3]===2&&!road.test(a[0])&&!wide.test(a[0]));
  const cache=new Map();
@@ -18,7 +24,7 @@ const zones65=(()=>{
  const list=[...big.map(z=>({id:'c:'+z.name,name:z.name,test:z.test})),...small.map(a=>({id:'b:'+a[0],name:a[0],test:p=>near(p)===a[0]||textKey(p.region||'').split(/\s*,\s*/).includes(textKey(a[0]))}))];
  const byName=new Map(list.map(z=>[z.id,z]));
  // Nombre corto para las fichas: barrio cercano o ciudad que contiene el punto.
- const name=p=>{const c=big.find(z=>z.test(p));const n=near(p);return n||(c?c.name:'')};
+ const name=p=>near(p)||big.find(z=>z.test(p))?.name||'';
  return {name,big:list.filter(z=>z.id[0]==='c'),small:list.filter(z=>z.id[0]==='b').sort((a,b)=>a.name.localeCompare(b.name,'es')),get:id=>byName.get(id)}
 })();
 if(!zones65.get(opts.zone))opts.zone='';
@@ -165,7 +171,7 @@ async function compartir65(data,title){
  try{await navigator.clipboard.writeText(url);alert('Enlace copiado.')}catch{prompt('Copia el enlace:',url)}
 }
 const shareRow65=el('div','','row');$('addroute').closest('.row').after(shareRow65);btn('Compartir',()=>compartir65({lugar:chosen.id},name65(chosen)),shareRow65,'');
-const sharePoint65=btn('Compartir punto y nota',()=>{const p=active;compartir65({punto:p.x.toFixed(5)+'~'+p.y.toFixed(5),nombre:p.name,tipo:p.category,...(p.note?{nota:p.note}:{})},p.name)},$('form'),'');
+const sharePoint65=btn('Compartir punto y nota',()=>{const p=active;compartir65({punto:p.x.toFixed(5)+'~'+p.y.toFixed(5),nombre:p.name,tipo:p.category,...(p.note?{nota:p.note}:{}),...(p.icon?{icono:p.icon}:{}),...(p.color?{color:p.color.slice(1)}:{})},p.name)},$('form'),'');
 sharePoint65.type='button';sharePoint65.style.width='100%';sharePoint65.style.marginTop='9px';
 const openPointBefore65=openPoint;openPoint=p=>{openPointBefore65(p);sharePoint65.hidden=!p.id};
 let guest65=null;const allowedBefore65=allowed;allowed=p=>allowedBefore65(p)||p===guest65&&!p.suppressed;
@@ -186,7 +192,7 @@ function openLink65(){
  if(q.has('punto')){
   const [x,y]=q.get('punto').split('~').map(Number),name=(q.get('nombre')||'').trim().slice(0,80);
   if(![x,y].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||!name){message('El enlace del punto no es válido.');return}
-  const tipo=q.get('tipo'),p={x,y,name,note:(q.get('nota')||'').slice(0,500),category:Object.hasOwn(colors,tipo)?tipo:'Personalizado'};
+  const tipo=q.get('tipo'),p={x,y,name,note:(q.get('nota')||'').slice(0,500),category:Object.hasOwn(colors,tipo)?tipo:'Personalizado',...(Object.hasOwn(looks7,q.get('icono'))?{icon:q.get('icono')}:{}),...(/^[0-9a-f]{6}$/i.test(q.get('color')||'')?{color:'#'+q.get('color')}:{})};
   map.setView(coord(p),5.4,{animate:false});openPoint(p);message('Punto compartido. Guárdalo si quieres conservarlo.');return
  }
  const ids65=[...new Set(q.get('ruta').split('~'))].filter(id=>byId.has(id)&&allowed(byId.get(id))).slice(0,12);
@@ -241,12 +247,84 @@ const seal67=(()=>{
 })();
 const settings67=settings;settings=()=>{
  settings67();const l=el('label','','switch'),i=el('input','');i.type='checkbox';i.checked=seal67.on;i.onchange=()=>seal67.set(i.checked);l.append(i,el('span','Emblema sobre el mapa'));
- const at=[...results.children].find(e=>e.textContent.startsWith('Apariencia'));if(at)at.after(l);else results.append(l)
+ const help=btn('❓ Cómo usar My Leonida',()=>{catalog.close();catalogo65.help()},results,'wide5');results.prepend(help);
+ const at=[...results.children].find(e=>e.textContent.startsWith('Apariencia'));if(at)at.after(l);else results.append(l);
+ const v=el('label','','switch'),k=el('input','');k.type='checkbox';k.checked=opts.catUnknown==='mask';k.onchange=()=>{opts.catUnknown=k.checked?'mask':'show';storePrefs();refresh()};v.append(k,el('span','Ocultar nombres con spoilers'));l.after(v)
 };
+// ------------------------------------------------------- puntos propios ---
+// El mapa se mueve con normalidad. Para crear un punto hay que pedirlo: botón «Añadir punto»,
+// clic derecho en PC o mantener pulsado en teléfono. El icono separa los puntos por categoría.
+const star7='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.800 3.100 6.500 7.100.950-5.200 4.950 1.300 7.050L12 17.800l-6.300 3.450L7 14.200 1.800 9.250l7.100-.950z" fill="COLOR" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/></svg>';
+const looks7={pin:['Marcador','📍','Personalizado'],estrella:['Estrella','★','Personalizado'],casa:['Casa o base','🏠','Base'],mision:['Misión','🎯','Misión'],gema:['Coleccionable','💎','Coleccionable'],peligro:['Peligro','⚠️','Peligro'],dinero:['Dinero','💰','Personalizado'],arma:['Arma','🔫','Personalizado'],carro:['Vehículo','🚗','Personalizado'],moto:['Moto','🏍️','Personalizado'],barco:['Barco','🚤','Personalizado'],aereo:['Aéreo','🚁','Personalizado'],tienda:['Tienda','🛒','Personalizado'],foto:['Foto','📸','Personalizado'],pesca:['Pesca','🎣','Personalizado'],cita:['Cita','❤️','Personalizado'],animal:['Animal','🐊','Personalizado'],duda:['Por investigar','❓','Personalizado']};
+const tints7=[['#ffd23f','Amarillo'],['#ff8bc4','Rosa'],['#ff5d5d','Rojo'],['#ff9f45','Naranja'],['#5fe08a','Verde'],['#56c7ff','Azul'],['#b78bff','Morado'],['#f4f1f6','Blanco']];
+const lookOf7=p=>Object.hasOwn(looks7,p.icon)?p.icon:Object.keys(looks7).find(k=>k!=='estrella'&&looks7[k][2]===p.category)||'pin',tintOf7=p=>p.color||(p.icon==='estrella'?tints7[0][0]:colors[p.category]);
+const badge7=p=>{const k=lookOf7(p),s=el('span','','mine7');s.style.setProperty('--c',tintOf7(p));s.setAttribute('aria-hidden','true');if(k==='estrella'){s.classList.add('star7');s.innerHTML=star7.replace('COLOR',tintOf7(p))}else s.textContent=looks7[k][1];return s};
+const place7=()=>{panel.close();picking=false;moving={};$('cancel').hidden=false;message('Toca el lugar donde va el punto',true)};
+let filter7='';
+render=()=>{
+ markers.clearLayers();$('count').textContent=points.length;const list=$('list');list.replaceChildren();
+ const by=new Map();for(const p of points){const k=lookOf7(p);if(!by.has(k))by.set(k,[]);by.get(k).push(p)}
+ if(filter7&&!by.has(filter7))filter7='';
+ if(!points.length)list.append(el('p','Todavía no tienes puntos. Pulsa «Añadir punto» y toca el mapa.'));
+ if(by.size>1){const c=el('div','','chips7');c.setAttribute('role','group');c.setAttribute('aria-label','Filtrar mis puntos');list.append(c);for(const k of ['',...by.keys()]){const b=btn(k?looks7[k][1]+' '+looks7[k][0]:'Todos',()=>{filter7=k;render()},c,'');b.setAttribute('aria-pressed',filter7===k)}}
+ for(const [k,rows] of by){
+  if(!filter7||filter7===k){
+   const h=el('h3',looks7[k][1]+' '+looks7[k][0]);h.append(el('small',rows.length));list.append(h);
+   for(const p of rows){
+    const r=el('div','','own7'),go=btn('',()=>{panel.close();map.setView(coord(p),Math.max(map.getZoom(),4.6),{animate:false})},r,''),t=el('span',''),n=el('b',p.name);t.translate=false;t.append(n);if(p.note)t.append(el('small',p.note));go.append(badge7(p),t);go.setAttribute('aria-label','Ver en el mapa: '+p.name);
+    btn('✏️',()=>{panel.close();openPoint(p)},r,'').setAttribute('aria-label','Editar '+p.name);
+    btn('🗑️',()=>{if(confirm('¿Borrar «'+p.name+'»?'))try{save(points.filter(q=>q.id!==p.id));message('Punto eliminado')}catch(e){$('status').textContent=e.message}},r,'').setAttribute('aria-label','Borrar '+p.name);list.append(r)
+   }
+  }
+  for(const p of rows){
+   const m=L.marker(coord(p),{title:p.name,bubblingMouseEvents:false,icon:L.divIcon({className:'',iconSize:[40,46],iconAnchor:[20,k==='estrella'?22:44],html:badge7(p).outerHTML})}).addTo(markers);
+   m.on('click',()=>openPoint(p));m.getElement()?.setAttribute('aria-label',p.name+' · '+looks7[k][0])
+  }
+ }
+};
+{
+ $('heading').textContent='Mis puntos marcados';const add=btn('📍 Añadir punto',place7,panel,'primary wide5');$('list').before(add);
+ const plus=el('button','📍');plus.id='add7';plus.title='Añadir punto';plus.setAttribute('aria-label','Añadir punto');plus.onclick=place7;$('zoom').prepend(plus);
+ cat.closest('label').style.display='none';
+ const field=(name,cls)=>{const f=el('fieldset','','pick7'),g=el('div','',cls);f.append(el('legend',name),g);$('move').before(f);return g};
+ const icons=field('Icono · separa tus puntos por categoría','looks7'),dots=field('Color','dots7');
+ const paint7=()=>{for(const b of icons.children)b.setAttribute('aria-pressed',b.dataset.k===lookOf7(active));for(const b of dots.children)b.setAttribute('aria-pressed',b.dataset.k===tintOf7(active));icons.children[1].innerHTML=star7.replace('COLOR',tintOf7({...active,icon:'estrella'}))};
+ for(const [k,[name,sign,old]] of Object.entries(looks7)){const b=btn(sign,()=>{active.icon=k;active.color??=tintOf7(active);cat.value=old;paint7()},icons,'');b.type='button';b.dataset.k=k;b.title=name;b.setAttribute('aria-label',name)}
+ for(const [c,name] of tints7){const b=btn('',()=>{active.icon??=lookOf7(active);active.color=c;paint7()},dots,'');b.type='button';b.dataset.k=c;b.title=name;b.setAttribute('aria-label',name);const i=el('i','');i.style.setProperty('--c',c);b.append(i)}
+ // Se edita una copia: cancelar no deja cambios a medias.
+ const before=openPoint;openPoint=p=>{p={...p};if(!p.id&&!p.icon&&!p.category){p.icon='pin';p.color=tints7[1][0];p.category='Personalizado'}before(p);paint7()};
+ map.on('contextmenu',({latlng:l})=>{if(!bounds.contains(l)||picking)return;$('cancel').click();openPoint({x:l.lng/W,y:-l.lat/H})})
+}
+render();
 // ------------------------------------------------- ocultar la interfaz ---
 const eye67='<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
 function clean67(on){document.body.classList.toggle('clean67',on);back67.hidden=!on;(on?back67:hide67).focus({preventScroll:true});if(on)message('Toca el ojo para volver a mostrar la interfaz')}
 const hide67=el('button','');hide67.id='hide67';hide67.innerHTML=art65.svg(eye67+'<path d="M4 20 20 4"/>');hide67.setAttribute('aria-label','Ocultar interfaz');hide67.title='Ocultar interfaz';hide67.onclick=()=>clean67(true);$('zoom').append(hide67);
 const back67=el('button','');back67.id='show67';back67.hidden=true;back67.innerHTML=art65.svg(eye67);back67.setAttribute('aria-label','Mostrar interfaz');back67.title='Mostrar interfaz';back67.onclick=()=>clean67(false);document.body.append(back67);
+// ---------------------------------------- pantalla completa y escritorio ---
+const pc7=matchMedia('(pointer: fine)').matches,app7=()=>['standalone','window-controls-overlay'].some(m=>matchMedia('(display-mode: '+m+')').matches);
+const full7=el('button','');full7.id='full7';full7.innerHTML=art65.svg('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M14 8h4v4M18 8l-4 4M10 14H6v-4M6 14l4-4"/>');full7.hidden=!pc7||!document.fullscreenEnabled;$('hide67').before(full7);
+const toggle7=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>message('Este navegador no permite la pantalla completa. Prueba con F11.'))};full7.onclick=toggle7;
+const state7=()=>{const on=!!document.fullscreenElement,t=on?'Salir de pantalla completa':'Pantalla completa';full7.setAttribute('aria-label',t);full7.title=t+' (F)';full7.setAttribute('aria-pressed',on);if(on)message('Pulsa F o Escape para salir de pantalla completa')};document.addEventListener('fullscreenchange',state7);state7();
+addEventListener('keydown',e=>{if(!full7.hidden&&(e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,textarea,select,[contenteditable]')){e.preventDefault();toggle7()}});
+const desk7=el('dialog','');desk7.id='desk7';desk7.setAttribute('aria-label','Instalar en la computadora');document.body.append(desk7);
+function desktop7(){
+ desk7.replaceChildren();const h=el('header','');h.append(el('h2','App de escritorio'));const x=btn('×',()=>desk7.close(),h,'close');x.setAttribute('aria-label','Cerrar');desk7.append(h);
+ if(app7())desk7.append(el('p','Ya estás usando My Leonida como app de escritorio.'));
+ else{
+  desk7.append(el('p','My Leonida se instala desde el navegador: tiene su icono, se abre en su propia ventana y guarda lo que ya abriste para usarlo sin conexión. No hay que descargar un .exe.'));
+  if(window.instalar7){btn('⬇ Instalar ahora',async()=>{const e=window.instalar7;window.instalar7=null;e.prompt();const r=await e.userChoice.catch(()=>null);if(r?.outcome==='accepted'){desk7.close();message('My Leonida se está instalando')}else desktop7()},desk7,'primary wide5')}
+  const guides={Edge:['Abre el menú ⋯ de Edge.','Elige Más herramientas → Aplicaciones → Instalar este sitio como aplicación.','Marca anclar al escritorio o a la barra de tareas si quieres.'],Chrome:['Pulsa el icono de instalar en la barra de direcciones.','Si no aparece, abre el menú ⋮ → Enviar, guardar y compartir → Instalar página como app.','Confirma con Instalar.'],Safari:['En Mac, abre el menú Archivo.','Elige Agregar al Dock.','Confirma con Agregar.'],Firefox:['Puede no ofrecer la instalación en tu versión. Usa Edge o Chrome para tener la app.','En Firefox puedes usar la pantalla completa con F11.']};
+  const ua=navigator.userAgent,mine=/Edg\//.test(ua)?'Edge':/Firefox/.test(ua)?'Firefox':/Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Chrome',steps=el('ol','');
+  desk7.append(el('h3','Pasos según tu navegador'));options65(desk7,'Navegador',Object.keys(guides).map(k=>[k,k]),mine,k=>steps.replaceChildren(...guides[k].map(s=>el('li',s))));steps.replaceChildren(...guides[mine].map(s=>el('li',s)));desk7.append(steps);
+  desk7.append(el('h3','Conserva tu progreso'),el('p','Instálala desde el mismo navegador que usas ahora y verás tus puntos y avance. Si cambias de navegador, usa Puntos → Exportar e Importar.'))
+ }
+ if(!desk7.open)desk7.showModal();desk7.scrollTop=0
+}
+addEventListener('instalar7',()=>{if(desk7.open)desktop7()});addEventListener('appinstalled',()=>{window.instalar7=null;if(desk7.open)desktop7()});
+const settings7=settings;settings=()=>{
+ settings7();if(!pc7)return;const row=el('div','','row');const at=results.querySelector('.lang7')||results.firstElementChild;at.after(row);
+ if(!full7.hidden)btn('🖥️ '+(document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'),()=>{catalog.close();toggle7()},row,'');btn('💻 App de escritorio',()=>{catalog.close();desktop7()},row,'')
+};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!back67.hidden&&!document.querySelector('dialog[open]'))clean67(false)});
 refresh();openLink65();

@@ -1,6 +1,8 @@
-// My Leonida · service worker 6.7.1
-const prefix='puntos-'+self.registration.scope+'-',revision='6.7.1',version=prefix+revision,datos=prefix+'datos';
-const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./rosa.css','./LICENCIAS.txt','./fuentes/barlow-400.woff2','./fuentes/barlow-600.woff2','./fuentes/barlow-semi-condensed-500.woff2','./fuentes/barlow-semi-condensed-600.woff2','./fuentes/barlow-condensed-600.woff2','./fuentes/barlow-condensed-700.woff2','./fuentes/outfit-600.woff2'];
+// My Leonida · service worker 7.0.0
+const prefix='puntos-'+self.registration.scope+'-',revision='7.0.0',version=prefix+revision,datos=prefix+'datos';
+// Entrega 4 de la 7.0.0. Cambiar esta línea hace que se descargue de nuevo todo.
+const entrega='4';
+const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./idioma.js','./rosa.css','./LICENCIAS.txt','./fuente-barlow-400.woff2','./fuente-barlow-600.woff2','./fuente-barlow-semi-condensed-500.woff2','./fuente-barlow-semi-condensed-600.woff2','./fuente-barlow-condensed-600.woff2','./fuente-barlow-condensed-700.woff2','./fuente-outfit-600.woff2'];
 const urls=files.map(f=>new URL(f,self.registration.scope).href);
 // Texto que solo tiene la versión correcta de cada archivo. Si un intermediario entrega
 // uno anterior, la instalación entera se cancela y sigue activa la versión previa.
@@ -11,15 +13,16 @@ const marks={
  './edificios.js':["revision:'"+revision+"'"],
  './entradas.js':['const entradasVerificadas=','revision '+revision],
  './catalogo-datos.js':['const catalogoDatos=','revision '+revision],
- './catalogo.js':['const catalogo65=','revision '+revision],
+ './catalogo.js':['const catalogo65=','const ayudas=','revision '+revision],
  './extras.js':['const zones65=','revision '+revision],
- './rosa.css':['.offer62','.bluePreview65','#catalogo65','fuentes/barlow-400.woff2'],
+ './idioma.js':['const en7=','revision '+revision],
+ './rosa.css':['.offer62','.bluePreview65','#catalogo65','fuente-barlow-400.woff2'],
  './LICENCIAS.txt':['earcut','CC BY 4.0']
 };
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  // Descarga y comprueba todo antes de escribir. Nunca queda una caché a medias.
  const ready=await Promise.all(files.map(async(name,i)=>{
-  const key=urls[i],response=await fetch(key+'?release='+revision,{cache:'no-store'});
+  const key=urls[i],response=await fetch(key+'?release='+revision+'-'+entrega,{cache:'no-store'});
   if(!response.ok)throw new Error('No se pudo actualizar '+key);
   // Lee el cuerpo entero ahora. Dejarlo a medias ocupa la conexión y bloquea las demás.
   const body=await response.arrayBuffer();
@@ -44,7 +47,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;
  const url=new URL(event.request.url),asked=url.searchParams.get('v');
- if(url.href.startsWith(self.registration.scope+'datos/')&&url.searchParams.has('h')){event.respondWith(category(event.request,url));return}
+ if(url.href.startsWith(self.registration.scope+'datos-')&&url.searchParams.has('h')){event.respondWith(category(event.request,url));return}
  url.search='';url.hash='';
  if(!urls.includes(url.href))return;
  // Una página de otra versión pide sus propios archivos a la red, no los de esta caché.
