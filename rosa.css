@@ -92,3 +92,21 @@ dialog.tall5[open]{height:calc(100dvh - var(--top) - 14px)!important;max-height:
 @media(max-width:360px){#dock5 .dockButton{font-size:10px}#brand5{font-size:14px}#bar5 button{font-size:12px}#brand5 small{font-size:10px}}
 @media(max-height:500px){#zoom{bottom:calc(var(--bottom5) + 80px)}#dock5{max-width:415px}#dock5 .dockButton{min-height:48px}#bar5{width: min(465px,calc(100% - 165px))}}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up5 .22s ease-out}button{transition:filter .16s,background-color .16s,transform .16s}button:active{transform:scale(.97)}@keyframes up5{from{opacity:.3;translate:0 18px}to{opacity:1;translate:0 0}}}
+/* Exploration directory */
+.family6{background:#ffffff08;border-radius:16px;margin:7px 0;overflow:hidden;border:1px solid #fff1}
+.family6 summary{display:flex;gap:9px;align-items:center;padding:14px 10px;font-size:15px;color:#fff0f7;font-weight:650;min-height:53px}
+.family6 summary small{margin-left:auto;white-space:nowrap;color:var(--accent5);font-size:12px}
+.family6 summary:after{content:'⌄';font-size:18px;color:var(--accent5);transition:transform .16s}
+.family6[open] summary:after{transform:rotate(180deg)}
+.family6[open] summary{background:#ffffff08}
+.quick6,.poi6{display:flex;align-items:center;gap:5px}
+.quick6 button{flex:1;padding:8px 3px;min-height:44px;font-size:13px}
+.family6 .quick6{margin:4px 6px}
+.poi6 .switch{flex:1;gap:6px;line-height:1.25;min-width:0;font-size:14px;border:0}
+.poi6{border-top:1px solid #ffffff15;min-height:50px;padding-left:4px}
+.poi6 .switch small{white-space:nowrap;font-size:11px}
+.poi6 .switch span:first-of-type{font-size:18px}
+.poi6 .focus6{font-size:23px;color:var(--accent5);padding:0;background:none;width:42px;min-height:44px;flex:none}
+.tag.new6:not(.group):not(.done){background:#291b39;border:2px solid var(--pin6);font-size:19px;line-height:1;box-shadow:0 2px 7px #14072099}
+#results .family6 .switch input{width:20px;height:20px}
+@media(max-width:355px){.family6 summary{font-size:14px;gap:5px}.poi6 .switch{font-size:13px;gap:4px}.poi6 .switch small{font-size:10px}}
