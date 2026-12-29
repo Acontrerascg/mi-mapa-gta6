@@ -1,6 +1,6 @@
-// My Leonida · service worker 6.6.0
-const prefix='puntos-'+self.registration.scope+'-',revision='6.6.0',version=prefix+revision,datos=prefix+'datos';
-const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./rosa.css','./LICENCIAS.txt'];
+// My Leonida · service worker 6.7.1
+const prefix='puntos-'+self.registration.scope+'-',revision='6.7.1',version=prefix+revision,datos=prefix+'datos';
+const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./rosa.css','./LICENCIAS.txt','./fuentes/barlow-400.woff2','./fuentes/barlow-600.woff2','./fuentes/barlow-semi-condensed-500.woff2','./fuentes/barlow-semi-condensed-600.woff2','./fuentes/barlow-condensed-600.woff2','./fuentes/barlow-condensed-700.woff2','./fuentes/outfit-600.woff2'];
 const urls=files.map(f=>new URL(f,self.registration.scope).href);
 // Texto que solo tiene la versión correcta de cada archivo. Si un intermediario entrega
 // uno anterior, la instalación entera se cancela y sigue activa la versión previa.
@@ -13,7 +13,7 @@ const marks={
  './catalogo-datos.js':['const catalogoDatos=','revision '+revision],
  './catalogo.js':['const catalogo65=','revision '+revision],
  './extras.js':['const zones65=','revision '+revision],
- './rosa.css':['.offer62','.bluePreview65','#catalogo65'],
+ './rosa.css':['.offer62','.bluePreview65','#catalogo65','fuentes/barlow-400.woff2'],
  './LICENCIAS.txt':['earcut','CC BY 4.0']
 };
 self.addEventListener('install',event=>event.waitUntil((async()=>{

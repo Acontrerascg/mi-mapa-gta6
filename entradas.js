@@ -1,4 +1,4 @@
-/* My Leonida · entradas.js · revision 6.6.0
+/* My Leonida · entradas.js · revision 6.7.1
    Registro local de entradas verificadas. Está vacío a propósito: los metadatos incluidos
    no vinculan ninguna entrada con una huella o un modelo concreto.
 

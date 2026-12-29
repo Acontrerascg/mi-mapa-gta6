@@ -4754,12 +4754,13 @@ function plot(){
  if(map.getZoom()>=5.4||items.every(i=>i.x===p.x&&i.y===p.y)){openCatalog('cluster');list(items)}else focusTags(items)})
  }
  if(!opts.labels)return;
- for(const [name,x,y,z] of atlasNames){
+ // Los tres últimos: fotos del mapa del juego y puntos que ya están en la app.
+ for(const [name,x,y,z,water] of [...atlasNames,['Catalan Bay',541.8,540.2,2,1],['Lake Leonida',450.3,364.1,2,1],['Dalton Island',568.5,546,2]]){
  const pos=[206-y,x-202];if(map.getZoom()<z-.7||!inside.contains(pos))continue;
  const pt=map.latLngToContainerPoint(pos),w=Math.max(40,name.length*(z===0?5.6:4));
  if(pt.x<w||pt.x>innerWidth-w||pt.y<75||pt.y>innerHeight-72)continue;
  if(occupied.some(([q,r])=>Math.abs(pt.x-q.x)<w+r&&Math.abs(pt.y-q.y)<31))continue;
- occupied.push([pt,w]);const icon=L.divIcon({className:'placeName '+(z===0?'city':''),html:el('span',name).outerHTML,iconSize:[w*2+18,24]});
+ occupied.push([pt,w]);const icon=L.divIcon({className:'placeName '+(water?'water67':z===0?'city':z===4?'street67':''),html:el('span',name).outerHTML,iconSize:[w*2+18,24]});
  L.marker(pos,{interactive:false,keyboard:false,icon,zIndexOffset:-1200}).addTo(names)
  }
 }
@@ -4963,7 +4964,7 @@ layer.paintGround=function(g,s,z,p,visible,flat=this.showBuildings!==false){
   for(const f of models60)if(visible(f)){if(blue)g.fillStyle=blue[f.tone||'light'];g.fill(f.path);if(blue&&z>=4)g.stroke(f.path)}
   g.restore()
  }else ground60.call(this,g,s,z,p,visible,flat);
- crossings60(g,s,p,visible)
+ if(z>=0)crossings60(g,s,p,visible)
 };
 
 const day60=styles[0];
@@ -4973,8 +4974,8 @@ const blue65=(()=>{
  try{const q=localStorage.getItem(storage);if(names.includes(q))name=q}catch{}
  // [azul profundo, azul claro, borde] para día y Game Style, noche, Miami Sunset y OLED.
  const colors={
-  Realzado:[['#244d80','#7299c4','#102f52'],['#3a70ad','#86a9d2','#0a1a2e'],['#335c9c','#8ba5d3','#14193a'],['#2d619f','#7597c2','#081626']],
-  Fuerte:[['#143a70','#4a7bb5','#081f3f'],['#2f7bd0','#8dbcf0','#061325'],['#2459b4','#7fa6e6','#0d1233'],['#1f6cc4','#78aae6','#030d1b']]
+  Realzado:[['#5a72a8','#aabbd9','#33467a'],['#2f6fc4','#76869f','#0a1a2e'],['#2f62b8','#a493b4','#14193a'],['#2a68bd','#6a7588','#081626']],
+  Fuerte:[['#2f5a96','#a6bddf','#15345f'],['#1f7bf0','#8494ae','#061325'],['#1c5ad8','#b39fc0','#0d1233'],['#1674f0','#717d92','#030d1b']]
  };
  const parts=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
  const mix=(a,b,t)=>'#'+parts(a).map((v,i)=>Math.round(v+(parts(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
@@ -4984,18 +4985,22 @@ const blue65=(()=>{
   const row=colors[level]?.[index(p)];if(!row)return null;
   const id=level+index(p);
   if(!cache.has(id)){
-   const [dark,light,edge]=row,stops=[[0,mix(edge,'#000000',.4)],[112,edge],[142,mix(edge,dark,.3)],[151,mix(edge,dark,.55)],[161,dark],[171,dark],[181,light],[191,light],[210,mix(light,'#ffffff',.3)],[256,mix(light,'#ffffff',.45)]];
-   // Tabla por luminancia. Las mesetas mantienen lisos los techos pese al ruido del JPG.
-   const lut=new Uint8ClampedArray(768);
-   for(let l=0,k=0;l<256;l++){
-    while(l>=stops[k+1][0])k++;
-    let t=(l-stops[k][0])/(stops[k+1][0]-stops[k][0]);t=t*t*(3-2*t);
-    const a=parts(stops[k][1]),b=parts(stops[k+1][1]);for(let i=0;i<3;i++)lut[3*l+i]=a[i]+(b[i]-a[i])*t
-   }
-   cache.set(id,{id,dark,light,edge,lut,
+   const [dark,light,edge]=row;
+   // Una tabla por clase. La luz del plano solo aclara u oscurece un poco su propio color,
+   // así la sombra de un techo claro nunca llega al azul de los entrables.
+   const table=(base,at,soft,low)=>{
+    const c=parts(base),e=parts(edge),out=new Uint8ClampedArray(768);
+    for(let l=0;l<256;l++){
+     const d=l-at,k=1+Math.sign(d)*Math.max(0,Math.abs(d)-2.5)*soft,t=Math.min(1,Math.max(0,(low-l)/26))*.62;
+     for(let i=0;i<3;i++)out[3*l+i]=c[i]*Math.min(1.16,Math.max(.62,k))*(1-t)+e[i]*t
+    }
+    return out
+   };
+   const lut=[null,table(dark,165,.0095,142),table(light,185,.0052,132)],rim=mix(light,edge,.42);
+   cache.set(id,{id,dark,light,edge,rim,lut,
     // Sombras y luces de las mallas, y bloques ilustrativos.
-    towers:{dark:[mix(edge,dark,.5),mix(dark,light,.52)],light:[mix(light,dark,.62),mix(light,'#ffffff',.3)]},
-    block:{roof:light,light:mix(light,dark,.42),dark:mix(light,dark,.78),edge}})
+    towers:{dark:[mix(edge,dark,.5),mix(dark,light,.52)],light:[mix(light,edge,.42),mix(light,'#ffffff',.22)]},
+    block:{roof:light,light:mix(light,edge,.24),dark:mix(light,edge,.42),edge:rim}})
   }
   return cache.get(id)
  }
@@ -5006,7 +5011,7 @@ const blue65=(()=>{
  }
  // Muestra fija: suelo, calle, agua, un techo oscuro y otro claro.
  function preview(){
-  const p=styles[theme],b=palette(p)||{dark:p===cityStyle||p===day60?'#97a7be':p.building,light:p===cityStyle||p===day60?'#adbacc':p.building,edge:p===cityStyle||p===day60?'#7f92ae':p.curb};
+  const p=styles[theme],b=palette(p)||{dark:p===cityStyle||p===day60?'#97a7be':p.building,light:p===cityStyle||p===day60?'#aebbcc':p.building,edge:p===cityStyle||p===day60?'#7f92ae':p.curb};
   const raw=p===cityStyle||p===day60,ground=raw?'#9da5ad':p.urban,road=raw?'#d1d1da':p.street,sea=raw?'#4ca4bd':p.sea;
   return '<svg viewBox="0 0 300 84" role="img" aria-label="Vista previa del nivel '+name+'"><path fill="'+ground+'" d="M0 0h300v84H0z"/><path fill="'+road+'" d="M0 60h300v10H0zM138 0h10v84h-10z"/><path fill="'+sea+'" d="M246 0h54v84h-40z"/><g stroke="'+b.edge+'" stroke-width="1.4" stroke-linejoin="round"><path fill="'+b.dark+'" d="M18 12h54v12h20v26H18z"/><path fill="none" d="M28 21h34v18H28z"/><path fill="'+b.light+'" d="M164 10h58v38h-58z"/><path fill="none" d="M174 19h20v19h-20z"/></g></svg>'
  }
@@ -5022,7 +5027,7 @@ const blue65=(()=>{
   for(const q of names)btn(q,()=>{set(q);refresh()},group,'');
   const row=el('div','','blueRow65');wrap.append(row);row.append(info);
   const reset=btn('Restablecer',()=>{set('Realzado');refresh()},row,'');reset.setAttribute('aria-label','Restablecer la intensidad del azul');
-  wrap.append(el('p','El azul oscuro y el claro son los que ya usa el mapa comunitario. Es un realce visual y no confirma que se pueda entrar.'),
+  wrap.append(el('p','Azul intenso: edificios que el mapa del juego dibuja como entrables. Azul claro: el resto. Se deduce de la imagen, así que puede haber errores.'),
    el('p',entries65.size?'Entrada confirmada · '+entries65.size+' con borde turquesa.':'Entrada confirmada · Ninguna. Aún no hay una fuente que la vincule con un edificio concreto.','entry65'));
   wrap.refresh=refresh;refresh();return wrap
  }
@@ -5119,23 +5124,35 @@ const atlas61=(()=>{
   return entry
  }
  function pump(){
-  while(active<6&&queue.length){
+  while(active<10&&queue.length){
    const job=queue.shift();active++;
    fetchImage(job.path).then(img=>{
-    const entry={img,zoom:+job.path[0]};
-    if(loaded.size>=170)loaded.delete(loaded.keys().next().value);
+    const entry={img,zoom:+job.path[0],path:job.path};
+    if(loaded.size>=210)loaded.delete(loaded.keys().next().value);
     loaded.set(job.path,entry);job.resolve(entry)
-   }).catch(()=>{failed.set(job.path,Date.now()+30000);job.resolve(null)}).finally(()=>{pending.delete(job.path);active--;pump()})
+   }).catch(()=>{failed.set(job.path,Date.now()+4000);job.resolve(null)}).finally(()=>{pending.delete(job.path);active--;pump()})
   }
  }
- function get(path){
+ // Una tesela está lista cuando sus vecinas también llegaron (o fallaron).
+ const beside65=(path,x,y)=>{const [z,Y,X]=path.split('/')[1].replace('.jpg','').split(',').map(Number),size=256/2**z,b=Y+y,a=X+x;return (b+1)*size<=206||b*size>=206+H||(a+1)*size<=202||a*size>=202+W?'':z+'/'+z+','+b+','+a+'.jpg'};
+ function raw65(path,first=false){
   if(loaded.has(path))return Promise.resolve(touch63(path));
   if(failed.get(path)>Date.now())return Promise.resolve(null);
   if(!pending.has(path)){
-   if(queue.length>110){const old=queue.shift();pending.delete(old.path);old.resolve(null)}
-   const promise=new Promise(resolve=>queue.push({path,resolve}));pending.set(path,promise);pump()
+   if(queue.length>240){const old=queue.shift();pending.delete(old.path);old.resolve(null)}
+   const promise=new Promise(resolve=>{const job={path,resolve};if(first)queue.unshift(job);else queue.push(job)});pending.set(path,promise);pump()
   }
   return pending.get(path)
+ }
+ const full65=new Map();
+ function get(path,first=false){
+  if(loaded.get(path)?.ready)return Promise.resolve(touch63(path));
+  if(!full65.has(path))full65.set(path,(async()=>{
+   const e=await raw65(path,first);if(!e)return null;
+   const near=[];for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const p=(x||y)&&beside65(path,x,y);if(p)near.push(raw65(p,first))}
+   await Promise.race([Promise.all(near),new Promise(r=>setTimeout(r,6000))]);await read65(e);e.ready=true;return e
+  })().finally(()=>full65.delete(path)));
+  return full65.get(path)
  }
  function canvas(){const c=document.createElement('canvas');c.width=c.height=256;return c}
  // Lienzo de lectura único. Cada tesela se lee desde la imagen intacta, nunca recoloreada.
@@ -5144,79 +5161,121 @@ const atlas61=(()=>{
   reader65||=canvas().getContext('2d',{willReadFrequently:true});
   reader65.drawImage(entry.img,0,0);return reader65.getImageData(0,0,256,256)
  }
- // 1 azul oscuro, 2 azul claro. El agua tiene mucho más azul que rojo y queda fuera,
+ // Lectura de edificios. Trabaja con 32 píxeles de margen de las teselas vecinas para que
+ // una huella cortada por la rejilla salga igual a los dos lados.
+ const N=320,M=32,NN=N*N;let wide65;
+ function sample65(entry){
+  if(!wide65){const c=document.createElement('canvas');c.width=c.height=N;wide65=c.getContext('2d',{willReadFrequently:true})}
+  const g=wide65,im=entry.img;
+  for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){
+   const near=x||y?loaded.get(beside65(entry.path,x,y))?.img:im;
+   if(near)g.drawImage(near,M+256*x,M+256*y);
+   else g.drawImage(im,x>0?255:0,y>0?255:0,x?1:256,y?1:256,x<0?0:x>0?M+256:M,y<0?0:y>0?M+256:M,x?M:256,y?M:256)
+  }
+  return g.getImageData(0,0,N,N).data
+ }
+ const keep65=(entry,out)=>{entry.cls=out.cls;entry.cover=out.cover;entry.loops=out.loops;return entry.cls};
+ function classes65(entry){return entry.cls||keep65(entry,buildings65(sample65(entry),entry.zoom||6))}
+ // La misma lectura en otro hilo, para que acercar o arrastrar no se trabe. Si el navegador
+ // no lo permite, classes65 la hace aquí con idéntico resultado.
+ let worker67;const asks65=new Map();
+ function off65(){worker67?.terminate();worker67=null;for(const f of asks65.values())f(null);asks65.clear()}
+ function read65(entry){
+  if(entry.cls||worker67===null)return Promise.resolve();
+  if(worker67===undefined)try{
+   const code='const N=320,M=32,NN=N*N,mark65=new Uint8Array(NN),ok65='+ok65+',area65='+area65+';'+[buildings65,grow65,shrink65,building65,field65,box65,loops65,straight65].join('\n')+';onmessage=e=>{const o=buildings65(new Uint8ClampedArray(e.data.v),e.data.zoom);postMessage({id:e.data.id,o},[o.cls.buffer,o.cover.buffer])}';
+   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));worker67=new Worker(url);
+   worker67.onmessage=e=>{asks65.get(e.data.id)?.(e.data.o);asks65.delete(e.data.id)};worker67.onerror=off65
+  }catch{worker67=null;return Promise.resolve()}
+  return new Promise(done=>{
+   const id=entry.path,v=sample65(entry),end=o=>{clearTimeout(late);asks65.delete(id);if(o&&!entry.cls)keep65(entry,o);done()},late=setTimeout(()=>end(null),8000);
+   asks65.set(id,end);worker67.postMessage({id,v:v.buffer,zoom:entry.zoom||6},[v.buffer])
+  })
+ }
+ // cls: 1 entrable, 2 no entrable. El agua tiene mucho más azul que rojo y queda fuera,
  // igual que el suelo gris, las calles, los parques y los iconos casi blancos.
- // entry.cover guarda cuánto techo hay en cada píxel del borde (0 a 255).
- function classes65(entry,v,zoom){
-  if(entry.cls)return entry.cls;
-  v||=pixels65(entry).data;zoom=entry.zoom||6;
-  const m=new Uint8Array(65536),cover=new Uint8Array(65536),around=[-257,-256,-255,-1,1,255,256,257];
-  const near=(q,i,test)=>{const x=i&255;let n=0;for(const o of around){const k=i+o;if(k<0||k>65535||Math.abs((k&255)-x)>1)continue;if(test(q[k],k))n++}return n};
-  const tone=i=>{const j=4*i;return .299*v[j]+.587*v[j+1]+.114*v[j+2]<174?1:2};
-  const raw=new Uint8Array(65536);
-  for(let i=0,j=0;i<65536;i++,j+=4){
-   const r=v[j],g=v[j+1],b=v[j+2],d=b-r,e=g-r,f=b-g;
-   if(d>=25&&d<=74&&e>=5&&e<=30&&f>=13&&r>=78&&r<=184)raw[i]=tone(i);
-   else if(d>=19&&d<=74&&e>=3&&e<=30&&f>=10&&r>=78&&r<=196||d>=9&&d<26&&e>=2&&r>=168&&r<=187)raw[i]=9;
+ const ok65=(i,k)=>k>=0&&k<NN&&Math.abs(k%N-i%N)<=2;
+ function buildings65(v,zoom){
+  const m=new Uint8Array(NN),raw=new Uint8Array(NN),L=new Float32Array(NN),around=[-N-1,-N,1-N,-1,1,N-1,N,N+1],cross=[-N,N,-1,1];
+  for(let i=0,j=0;i<NN;i++,j+=4){
+   const r=v[j],g=v[j+1],b=v[j+2],d=b-r,e=g-r,f=b-g;L[i]=.299*r+.587*g+.114*b;
+   if(d>=25&&d<=74&&e>=5&&e<=30&&f>=13&&r>=78&&r<=184)raw[i]=1;
+   else if(d>=19&&d<=74&&e>=3&&e<=30&&f>=10&&r>=78&&r<=196||d>=9&&d<26&&e>=2&&r>=168&&r<=188)raw[i]=9
   }
-  const strong=q=>q===1||q===2;
-  for(let i=0;i<65536;i++)if(strong(raw[i])&&near(raw,i,strong)>=5)m[i]=raw[i];
-  // Recupera los píxeles dudosos pegados a un techo claro (ruido del JPG).
-  for(let pass=0;pass<2;pass++){
-   const add=[];for(let i=0;i<65536;i++)if(raw[i]&&!m[i]&&near(m,i,q=>q)>=3)add.push(i);
-   for(const i of add)m[i]=raw[i]===9?tone(i):raw[i]
-  }
+  const near=(q,i,v)=>{let n=0;for(const o of around){const k=i+o;if(ok65(i,k)&&(v?q[k]===v:q[k]))n++}return n};
+  for(let i=0;i<NN;i++)if(raw[i]===1&&near(raw,i,1)>=5)m[i]=1;
+  for(let pass=0;pass<2;pass++){const add=[];for(let i=0;i<NN;i++)if(raw[i]&&!m[i]&&near(m,i)>=3)add.push(i);for(const i of add)m[i]=1}
   // Componentes: fuera motas, orillas y bandas estrechas pegadas a la calzada.
-  const seen=new Uint8Array(65536),stack=[];
-  for(let first=0;first<65536;first++){
+  const seen=new Uint8Array(NN),stack=[],groups=[];
+  for(let first=0;first<NN;first++){
    if(!m[first]||seen[first])continue;
    const list=[];stack.push(first);seen[first]=1;let edge=0,water=0,road=0,border=false;
    while(stack.length){
-    const i=stack.pop(),x=i&255;list.push(i);if(x===0||x===255||i<256||i>65279)border=true;
-    for(const o of [-256,256,-1,1]){
-     const k=i+o;if(k<0||k>65535||Math.abs((k&255)-x)>1)continue;
-     if(m[k]){if(!seen[k]){seen[k]=1;stack.push(k)}continue}
-     edge++;const q=k+2*o,J=4*(q>=0&&q<65536&&Math.abs((q&255)-x)<4?q:k),r=v[J],g=v[J+1],b=v[J+2];
-     if(b-r>66&&g-r>30)water++;else if(r>184)road++
+    const i=stack.pop(),x=i%N;list.push(i);if(x===0||x===N-1||i<N||i>=NN-N)border=true;
+    for(const o of cross){
+     const k=i+o;if(!ok65(i,k))continue;if(m[k]){if(!seen[k]){seen[k]=1;stack.push(k)}continue}
+     edge++;const q=k+2*o,J=4*(ok65(k,q)?q:k),r=v[J],g=v[J+1],b=v[J+2];if(b-r>66&&g-r>30)water++;else if(r>184)road++
     }
    }
    const n=list.length,thin=edge*edge/n;
-   if(n<(zoom>=6?26:zoom===5?12:6)&&!(border&&n>9)||n<130&&water>.22*edge||thin>30&&road+water>.4*edge)for(const i of list)m[i]=0
+   if(n<(zoom>=6?26:zoom===5?12:6)&&!(border&&n>9)||n<130&&water>.22*edge||thin>30&&road+water>.4*edge){for(const i of list)m[i]=0;continue}
+   groups.push(list)
   }
-  // Cobertura del borde a partir del techo y del suelo que tiene cada píxel al lado.
-  const file={r:0,g:0,b:0};
-  for(let i=0;i<65536;i++){
-   const on=m[i],n=near(m,i,q=>q);
-   if(on&&n>=7){cover[i]=255;continue}
-   if(!on&&!n)continue;
-   const e=mixed65(v,m,i,file);cover[i]=e<0?(on?255:0):Math.round(255*e)
+  // Borde fino: compara cada píxel dudoso con el techo y el suelo que tiene cerca. El JPG
+  // guarda el color a media resolución, así que manda la luz cuando hay contraste.
+  const cover=new Uint8Array(NN),far=grow65(m,3,N),deep=shrink65(m,2,N),core=shrink65(m,1,N);
+  for(let i=0;i<NN;i++){
+   if(!far[i])continue;if(deep[i]){cover[i]=255;continue}
+   const x=i%N,y=i/N|0,j=4*i;if(!m[i]&&v[j+2]-v[j]>74&&v[j+1]-v[j]>32)continue;
+   let ar=0,ag=0,ab=0,an=0,gr=0,gg=0,gb=0,gn=0,mr=0,mg=0,mb=0,mn=0;
+   for(let Y=Math.max(0,y-5);Y<=Math.min(N-1,y+5);Y++)for(let X=Math.max(0,x-5);X<=Math.min(N-1,x+5);X++){
+    const k=Y*N+X,q=4*k,d=(X-x)*(X-x)+(Y-y)*(Y-y),w=1/(1+d*d);
+    if(core[k]){ar+=w*v[q];ag+=w*v[q+1];ab+=w*v[q+2];an+=w}else if(m[k]){mr+=w*v[q];mg+=w*v[q+1];mb+=w*v[q+2];mn+=w}else if(!far[k]){gr+=w*v[q];gg+=w*v[q+1];gb+=w*v[q+2];gn+=w}
+   }
+   if(!an){ar=mr;ag=mg;ab=mb;an=mn}
+   if(!an||!gn){cover[i]=m[i]?255:0;continue}
+   const u=ar/an-gr/gn,w=ag/an-gg/gn,z=ab/an-gb/gn,l=.299*u+.587*w+.114*z,lg=(.299*gr+.587*gg+.114*gb)/gn,n=u*u+w*w+z*z;
+   let a=Math.abs(l)>9?(L[i]-lg)/l:n<60?(m[i]?1:0):((v[j]-gr/gn)*u+(v[j+1]-gg/gn)*w+(v[j+2]-gb/gn)*z)/n;
+   a=Math.min(1,Math.max(0,a));if(!m[i]&&a>=.5&&!near(m,i))a=.49;cover[i]=Math.round(255*a)
   }
-  entry.cover=cover;return entry.cls=m
+  for(const list of groups)building65(list,m,v,L,zoom);
+  for(let pass=0;pass<3;pass++){const edits=[];for(let i=0;i<NN;i++)if(!m[i]&&cover[i]>127){const a=near(m,i,1),b=near(m,i,2);if(a||b)edits.push(i,a>b?1:2)}for(let q=0;q<edits.length;q+=2)m[edits[q]]=edits[q+1]}
+  for(let i=0;i<NN;i++)if(!m[i]&&cover[i]>127)cover[i]=120;else if(m[i]&&cover[i]<90)m[i]=0;
+  const loops=loops65(field65(m,cover),m),crop=a=>{const o=new Uint8Array(65536);for(let y=0;y<256;y++)o.set(a.subarray((y+M)*N+M,(y+M)*N+M+256),y*256);return o};
+  return {cls:crop(m),cover:crop(cover),loops}
  }
- // Proporción de techo en un píxel mezclado. Deja en out el color medio del techo vecino.
- function mixed65(v,m,i,out){
-  const x=i&255,y=i>>8;let ar=0,ag=0,ab=0,an=0,br=0,bg=0,bb=0,bn=0,gr=0,gg=0,gb=0,gn=0,hr=0,hg=0,hb=0,hn=0;
-  for(let Y=Math.max(0,y-2);Y<=Math.min(255,y+2);Y++)for(let X=Math.max(0,x-2);X<=Math.min(255,x+2);X++){
-   const k=Y*256+X,q=4*k,full=(X===0||!!m[k-1]===!!m[k])&&(X===255||!!m[k+1]===!!m[k])&&(Y===0||!!m[k-256]===!!m[k])&&(Y===255||!!m[k+256]===!!m[k]);
-   if(m[k]){if(full){ar+=v[q];ag+=v[q+1];ab+=v[q+2];an++}br+=v[q];bg+=v[q+1];bb+=v[q+2];bn++}
-   else{if(full){hr+=v[q];hg+=v[q+1];hb+=v[q+2];hn++}gr+=v[q];gg+=v[q+1];gb+=v[q+2];gn++}
+ function grow65(set,n,W=256){let a=set;const T=set.length;for(let k=0;k<n;k++){const b=a.slice();for(let i=0;i<T;i++)if(!a[i]){const x=i%W;if(x&&a[i-1]||x<W-1&&a[i+1]||a[i-W]||a[i+W])b[i]=1}a=b}return a}
+ function shrink65(set,n,W){let a=set;const T=set.length;for(let k=0;k<n;k++){const b=a.slice();for(let i=0;i<T;i++)if(a[i]){const x=i%W;if(x&&!a[i-1]||x<W-1&&!a[i+1]||i>=W&&!a[i-W]||i<T-W&&!a[i+W])b[i]=0}a=b}return a}
+ // Decide por edificio, no por píxel. En la imagen, el lado en sombra de un techo claro
+ // tiene casi el mismo color que un edificio entrable. Un entrable no tiene caras claras, o
+ // es una zona lisa y amplia con el azul exacto del mapa unida a un edificio claro.
+ const mark65=new Uint8Array(NN);
+ function building65(list,m,v,L,zoom){
+  let bright=0,total=0;for(const i of list){let inside=true;for(const o of [-N,N,-1,1])if(ok65(i,i+o)&&!m[i+o])inside=false;if(!inside&&list.length>60)continue;total++;if(L[i]>=176.5)bright++}
+  const all=bright<.17*total?1:2;for(const i of list)m[i]=all;if(all===1)return;
+  const least=zoom>=6?230:zoom===5?70:26;for(const i of list)mark65[i]=L[i]<173.5?1:0;
+  for(const first of list){
+   if(mark65[first]!==1)continue;
+   const part=[],stack=[first];mark65[first]=2;
+   while(stack.length){const i=stack.pop();part.push(i);for(const o of [-N,N,-1,1]){const k=i+o;if(ok65(i,k)&&mark65[k]===1){mark65[k]=2;stack.push(k)}}}
+   if(part.length>=least){
+    const core=part.filter(i=>{for(const o of [-N,N,-1,1,-2,2])if(ok65(i,i+o)&&mark65[i+o]!==2)return false;return true});
+    if(core.length>=part.length*.3){
+     const mid=c=>{const a=core.map(i=>v[4*i+c]).sort((a,b)=>a-b);return a[a.length>>1]},R=mid(0),G=mid(1),B=mid(2),l=.299*R+.587*G+.114*B;
+     let flat=0;for(const i of core)if(Math.abs(L[i]-l)<4.5)flat++;
+     if(Math.abs(R-151)<5&&Math.abs(G-167)<5&&Math.abs(B-190)<6&&flat>.74*core.length)for(const i of part)m[i]=1
+    }
+   }
+   for(const i of part)mark65[i]=3
   }
-  if(!bn)return -1;
-  if(an>1){br=ar;bg=ag;bb=ab;bn=an}if(hn>1){gr=hr;gg=hg;gb=hb;gn=hn}
-  out.r=br/=bn;out.g=bg/=bn;out.b=bb/=bn;if(!gn)return -1;
-  gr/=gn;gg/=gn;gb/=gn;
-  const j=4*i,u=br-gr,w=bg-gg,z=bb-gb,n=u*u+w*w+z*z;if(n<70)return -1;
-  // El JPG guarda el color a media resolución. Si hay contraste de luz, manda la luz.
-  const l=.299*u+.587*w+.114*z;
-  if(Math.abs(l)>11)return Math.min(1,Math.max(0,(.299*(v[j]-gr)+.587*(v[j+1]-gg)+.114*(v[j+2]-gb))/l));
-  return Math.min(1,Math.max(0,((v[j]-gr)*u+(v[j+1]-gg)*w+(v[j+2]-gb)*z)/n))
+  for(const i of list)mark65[i]=0
  }
  function color(entry,p){
   const natural=p===cityStyle||p===day60,blue=blue65.palette(p);
   if(natural&&!blue)return entry.img;
   const tone=(natural?'raw':styles.indexOf(p))+'|'+(blue?blue.id:'');
   if(entry.tone===tone)return entry.colored;
-  const file=pixels65(entry),v=file.data,source=blue?v.slice():v,cls=blue&&classes65(entry,v);
+  const file=pixels65(entry),v=file.data,source=blue?v.slice():v,cls=blue&&classes65(entry);
   if(!natural){
    const pal=[p.sea,p.urban,p.building,p.street,p.park,p.highway].map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
    for(let i=0;i<v.length;i+=4){
@@ -5226,129 +5285,196 @@ const atlas61=(()=>{
     v[i]=t[0]+f;v[i+1]=t[1]+f;v[i+2]=t[2]+f
    }
   }
-  if(blue){
-   const lut=blue.lut,cover=entry.cover,edits=[],roof={};
-   // Los píxeles mezclados reciben solo su parte de azul, así no queda halo claro.
-   for(let i=0;i<65536;i++){
-    if(!cls[i]&&!cover[i])continue;
-    const j=4*i;
-    if(cover[i]===255&&cls[i]){const l=3*Math.round(.299*source[j]+.587*source[j+1]+.114*source[j+2]);edits.push(j,lut[l],lut[l+1],lut[l+2]);continue}
-    mixed65(source,cls,i,roof);
-    const a=cover[i]/255,l=3*Math.round(.299*roof.r+.587*roof.g+.114*roof.b);
-    if(natural)edits.push(j,source[j]+a*(lut[l]-roof.r),source[j+1]+a*(lut[l+1]-roof.g),source[j+2]+a*(lut[l+2]-roof.b));
-    else edits.push(j,v[j]+a*(lut[l]-v[j]),v[j+1]+a*(lut[l+1]-v[j+1]),v[j+2]+a*(lut[l+2]-v[j+2]))
-   }
-   for(let i=0;i<edits.length;i+=4){const j=edits[i];v[j]=edits[i+1];v[j+1]=edits[i+2];v[j+2]=edits[i+3]}
-  }
+  if(blue)return compose65(entry,p,file,source,blue,tone);
   const c=entry.colored||canvas();c.getContext('2d').putImageData(file,0,0);entry.tone=tone;entry.colored=c;return c
  }
 
- // Contornos vectoriales de la máscara azul. Sirven para las paredes en 3D (GPU y Canvas)
- // y para el trazo nítido de High en 2D. Se calculan una sola vez por tesela.
+ // Separa suelo y techos en dos imágenes. Bajo el borde de cada edificio se prolonga el
+ // suelo, y el techo se prolonga hacia fuera: el contorno vectorial los corta limpio.
+ function spread65(v,known,area,passes){
+  for(let pass=0;pass<passes&&area.length;pass++){
+   const add=[],rest=[];
+   for(const i of area){
+    const x=i&255;let a=0,b=0,c=0,n=0;
+    for(const o of [-257,-256,-255,-1,1,255,256,257]){const k=i+o;if(k<0||k>65535||Math.abs((k&255)-x)>1||!known[k])continue;a+=v[4*k];b+=v[4*k+1];c+=v[4*k+2];n++}
+    if(n)add.push(i,a/n,b/n,c/n);else rest.push(i)
+   }
+   for(let q=0;q<add.length;q+=4){const i=add[q],j=4*i;v[j]=add[q+1];v[j+1]=add[q+2];v[j+2]=add[q+3];v[j+3]=255;known[i]=1}
+   area=rest
+  }
+  return area
+ }
+ const recent65=[];
+ function forget65(entry){for(const c of [entry.colored,entry.ground,entry.roofs])if(c)c.width=c.height=0;entry.colored=entry.ground=entry.roofs=entry.tone=null}
+ function layers65(entry,file,source,blue){
+  const cls=entry.cls,cover=entry.cover,v=file.data;
+  // Techos
+  const top=new ImageData(256,256),w=top.data,known=new Uint8Array(65536),near=grow65(cls,3),todo=[];
+  const paint=i=>{const j=4*i,t=blue.lut[cls[i]],l=3*Math.round(.299*source[j]+.587*source[j+1]+.114*source[j+2]);w[j]=t[l];w[j+1]=t[l+1];w[j+2]=t[l+2];w[j+3]=255;known[i]=1};
+  const inner=i=>{const x=i&255;return cover[i]>=250&&(x===0||cls[i-1]&&cover[i-1]>200)&&(x===255||cls[i+1]&&cover[i+1]>200)&&(i<256||cls[i-256]&&cover[i-256]>200)&&(i>65279||cls[i+256]&&cover[i+256]>200)};
+  for(let i=0;i<65536;i++)if(cls[i]&&inner(i))paint(i);else if(near[i])todo.push(i);
+  let left=spread65(w,known,todo,5);for(const i of left)if(cls[i])paint(i);spread65(w,known,left.filter(i=>!known[i]),4);
+  // Suelo
+  const hole=grow65(cls,2),open=[];known.fill(1);
+  for(let i=0;i<65536;i++)if(hole[i]){const j=4*i;if(!cls[i]&&source[j+2]-source[j]>74)continue;known[i]=0;open.push(i)}
+  spread65(v,known,open,6);
+  const put=(old,data)=>{const c=old||canvas();if(c.width!==256)c.width=c.height=256;c.getContext('2d').putImageData(data,0,0);return c};
+  entry.ground=put(entry.ground,file);entry.roofs=put(entry.roofs,top)
+ }
+ function compose65(entry,p,file,source,blue,tone){
+  const shape=shape65(entry);
+  layers65(entry,file,source,blue);
+  const c=entry.colored||canvas();if(c.width!==256)c.width=c.height=256;const q=c.getContext('2d');q.drawImage(entry.ground,0,0);
+  if(shape){q.save();q.clip(shape.fill);q.drawImage(entry.roofs,0,0);q.restore();q.lineWidth=.7;q.lineJoin='round';q.globalAlpha=.55;q.strokeStyle=blue.rim;q.stroke(shape.edge[1]);q.strokeStyle=blue.edge;q.stroke(shape.edge[0]);q.globalAlpha=1}
+  entry.tone=tone;entry.colored=c;
+  const at=recent65.indexOf(entry);if(at>=0)recent65.splice(at,1);recent65.push(entry);if(recent65.length>56)forget65(recent65.shift());
+  return c
+ }
+
+ // Contornos vectoriales de los edificios. Sirven para el dibujo 2D y para las paredes y
+ // techos en 3D, con GPU y sin ella. Se calculan una sola vez por tesela.
  function field65(m,cover){
-  const a=new Uint8Array(65536),b=new Uint8Array(65536),out=new Uint8Array(65536),at=(q,x,y)=>q[(y<0?0:y>255?255:y)*256+(x<0?0:x>255?255:x)];
+  const a=new Uint8Array(NN),b=new Uint8Array(NN),out=new Uint8Array(NN),at=(q,x,y)=>q[(y<0?0:y>N-1?N-1:y)*N+(x<0?0:x>N-1?N-1:x)];
   // Cierre morfológico: une las líneas interiores del plano sin agrandar la huella.
-  for(let y=0,i=0;y<256;y++)for(let x=0;x<256;x++,i++)a[i]=+(m[i]||at(m,x-1,y)||at(m,x+1,y)||at(m,x,y-1)||at(m,x,y+1)?1:0);
-  for(let y=0,i=0;y<256;y++)for(let x=0;x<256;x++,i++)b[i]=a[i]&&at(a,x-1,y)&&at(a,x+1,y)&&at(a,x,y-1)&&at(a,x,y+1)&&!m[i]?255:m[i]?cover[i]:Math.min(cover[i],150);
-  for(let y=0,i=0;y<256;y++)for(let x=0;x<256;x++,i++)
-   out[i]=(4*b[i]+2*(at(b,x-1,y)+at(b,x+1,y)+at(b,x,y-1)+at(b,x,y+1))+at(b,x-1,y-1)+at(b,x+1,y-1)+at(b,x-1,y+1)+at(b,x+1,y+1))/16;
+  for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++)a[i]=+(m[i]||at(m,x-1,y)||at(m,x+1,y)||at(m,x,y-1)||at(m,x,y+1)?1:0);
+  for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++)b[i]=a[i]&&!m[i]&&at(a,x-1,y)&&at(a,x+1,y)&&at(a,x,y-1)&&at(a,x,y+1)?255:cover[i];
+  for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++)out[i]=!a[i]&&!b[i]?0:(8*b[i]+1.4*(at(b,x-1,y)+at(b,x+1,y)+at(b,x,y-1)+at(b,x,y+1))+.6*(at(b,x-1,y-1)+at(b,x+1,y-1)+at(b,x-1,y+1)+at(b,x+1,y+1)))/16;
   return out
  }
- function chains65(field){
-  const n=258,next=new Map(),at=(x,y)=>field[(y<0?0:y>255?255:y)*256+(x<0?0:x>255?255:x)],pos=i=>Math.min(256,Math.max(0,i+.5));
+ const area65=a=>{let t=0;for(let i=0,j=a.length-1;i<a.length;j=i++)t+=a[j][0]*a[i][1]-a[i][0]*a[j][1];return t/2};
+ // Rectángulo orientado de menor superficie que encierra unos puntos.
+ function box65(P){
+  let best=null;
+  for(let k=0;k<45;k++){
+   const t=k*Math.PI/90,c=Math.cos(t),s=Math.sin(t);let a=1e9,b=-1e9,d=1e9,e=-1e9;
+   for(const [x,y] of P){const u=x*c+y*s,w=y*c-x*s;if(u<a)a=u;if(u>b)b=u;if(w<d)d=w;if(w>e)e=w}
+   if(!best||(b-a)*(e-d)<best.size)best={size:(b-a)*(e-d),t,a,b,d,e}
+  }
+  return best
+ }
+ // Lazos cerrados con lados rectos y esquinas vivas, en píxeles de la tesela.
+ function loops65(field,cls){
+  const n=N+2,next=new Map(),at=(x,y)=>x<0||y<0||x>N-1||y>N-1?0:field[y*N+x];
   const cases=[,[[3,0]],[[0,1]],[[3,1]],[[1,2]],[[3,0],[1,2]],[[0,2]],[[3,2]],[[2,3]],[[2,0]],[[0,1],[2,3]],[[2,1]],[[1,3]],[[1,0]],[[0,3]]];
-  for(let y=-1;y<256;y++)for(let x=-1;x<256;x++){
-   const k=+(at(x,y)>127)|2*+(at(x+1,y)>127)|4*+(at(x+1,y+1)>127)|8*+(at(x,y+1)>127);
-   if(!k||k===15)continue;
-   const base=2*((y+1)*n+x+1),id=[base,base+3,base+2*n,base+1];
-   for(const [p,q] of cases[k])next.set(id[p],id[q])
+  for(let y=-1;y<N;y++)for(let x=-1;x<N;x++){
+   const k=+(at(x,y)>127)|2*+(at(x+1,y)>127)|4*+(at(x+1,y+1)>127)|8*+(at(x,y+1)>127);if(!k||k===15)continue;
+   const base=2*((y+1)*n+x+1),id=[base,base+3,base+2*n,base+1];for(const [p,q] of cases[k])next.set(id[p],id[q])
   }
-  const point=id=>{
-   const e=id>>1,x=e%n-1,y=(e-x-1)/n-1;
-   if(id&1){const a=at(x,y),b=at(x,y+1),t=(127.5-a)/(b-a);return [pos(x),pos(y)+(pos(y+1)-pos(y))*t]}
-   const a=at(x,y),b=at(x+1,y),t=(127.5-a)/(b-a);return [pos(x)+(pos(x+1)-pos(x))*t,pos(y)]
-  };
-  const ends=new Set(next.values()),starts=[...next.keys()].filter(k=>!ends.has(k)),out=[];
-  const walk=first=>{
-   const pts=[point(first)];let k=first;
-   while(next.has(k)){const q=next.get(k);next.delete(k);pts.push(point(q));k=q;if(q===first)break}
-   return {pts,closed:k===first}
-  };
-  for(const k of starts)out.push(walk(k));
-  while(next.size)out.push(walk(next.keys().next().value));
-  const result=[];
-  for(const {pts,closed} of out){
-   if(closed){
-    let area=0;for(let i=1;i<pts.length;i++)area+=pts[i-1][0]*pts[i][1]-pts[i][0]*pts[i-1][1];
-    if(Math.abs(area)<34){
-     // Motas del JPG: se borran también de la máscara para que techo y pared coincidan.
-     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.floor(Math.min(...xs)),x1=Math.ceil(Math.max(...xs)),y0=Math.floor(Math.min(...ys)),y1=Math.ceil(Math.max(...ys));
-     const value=at(Math.floor((x0+x1)/2),Math.floor((y0+y1)/2))>127?0:255;
-     for(let y=Math.max(0,y0);y<Math.min(256,y1);y++)for(let x=Math.max(0,x0);x<Math.min(256,x1);x++)field[y*256+x]=value;
-     continue
-    }
-   }
-   // Simplificación Douglas-Peucker con 0,45 píxeles de tolerancia.
-   const keep=new Uint8Array(pts.length),stack=[];keep[0]=keep[pts.length-1]=1;
-   if(closed){let far=0,best=0;pts.forEach((p,i)=>{const d=(p[0]-pts[0][0])**2+(p[1]-pts[0][1])**2;if(d>best){best=d;far=i}});keep[far]=1;stack.push([0,far],[far,pts.length-1])}else stack.push([0,pts.length-1]);
-   while(stack.length){
-    const [i,j]=stack.pop(),[x,y]=pts[i],dx=pts[j][0]-x,dy=pts[j][1]-y,l=Math.hypot(dx,dy)||1;let best=.45,k=-1;
-    for(let q=i+1;q<j;q++){const e=Math.abs((pts[q][0]-x)*dy-(pts[q][1]-y)*dx)/l;if(e>best){best=e;k=q}}
-    if(k>0){keep[k]=1;stack.push([i,k],[k,j])}
-   }
-   result.push(pts.filter((p,i)=>keep[i]))
+  const cut=(i,a,b)=>i<0?0:i>N-2?N:i+.5+(127.5-a)/(b-a),hold=i=>i<0?0:i>N-1?N:i+.5;
+  const point=id=>{const e=id>>1,x=e%n-1,y=(e-x-1)/n-1;return id&1?[hold(x),cut(y,at(x,y),at(x,y+1))]:[cut(x,at(x,y),at(x+1,y)),hold(y)]};
+  const out=[],lim=v=>Math.floor(Math.min(N-1,Math.max(0,v)));
+  while(next.size){
+   const first=next.keys().next().value,pts=[];let k=first;do{const q=next.get(k);if(q===undefined)break;next.delete(k);pts.push(point(k));k=q}while(k!==first);
+   const raw=pts.length<4?0:area65(pts);if(Math.abs(raw)<7)continue;
+   let one=0,two=0;for(let i=0;i<pts.length-1;i+=2){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,c=cls[lim(a[1]-(b[0]-a[0])/l*2.6)*N+lim(a[0]+(b[1]-a[1])/l*2.6)];if(c===1)one++;else if(c===2)two++}
+   const poly=straight65(pts,raw).map(([x,y])=>[x-M,y-M]);let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of poly){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+   if(c>0&&d>0&&a<256&&b<256)out.push({pts:poly,hole:raw>0,kind:one>two?1:2,x:(a+c)/2,y:(b+d)/2,size:Math.abs(raw)})
   }
-  return result
+  return out
  }
- // Con GPU la copia recoloreada ya vive en la textura y se libera la del lienzo.
- function drop(entry){if(entry.colored){entry.colored.width=entry.colored.height=0;entry.colored=entry.tone=null}}
- function rim(entry){
-  if(entry.rim!==undefined)return entry.rim;
-  const cls=classes65(entry);if(!cls.some(v=>v))return entry.rim=null;
-  const path=new Path2D();
-  for(const pts of chains65(field65(cls,entry.cover))){path.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)path.lineTo(...pts[i])}
-  return entry.rim=path
+ function straight65(pts,raw){
+  const size=Math.abs(raw),sign=Math.sign(raw),open=pts.some(([x,y])=>x===0||y===0||x===N||y===N),len=pts.length,box=box65(pts);
+  // Casas y naves simples: un rectángulo con la misma superficie.
+  if(!open&&size/box.size>(size<160?.7:size<700?.83:.9)){
+   const k=Math.sqrt(size/box.size),u=(box.a+box.b)/2,w=(box.d+box.e)/2,h=(box.b-box.a)/2*k,g=(box.e-box.d)/2*k,c=Math.cos(box.t),s=Math.sin(box.t);
+   const q=[[-h,-g],[h,-g],[h,g],[-h,g]].map(([a,b])=>[(u+a)*c-(w+b)*s,(u+a)*s+(w+b)*c]);return sign>0?q:q.reverse()
+  }
+  let cx=0,cy=0;for(const p of pts){cx+=p[0]/len;cy+=p[1]/len}
+  let s=0,best=-1;pts.forEach((p,i)=>{const d=(p[0]-cx)**2+(p[1]-cy)**2;if(d>best){best=d;s=i}});
+  const P=[...pts.slice(s),...pts.slice(0,s)],keep=new Uint8Array(len+1),stack=[];P.push(P[0]);
+  let far=1;best=0;for(let i=1;i<len;i++){const d=(P[i][0]-P[0][0])**2+(P[i][1]-P[0][1])**2;if(d>best){best=d;far=i}}
+  keep[0]=keep[far]=keep[len]=1;stack.push([0,far],[far,len]);const tol=size<120?.8:1.25;
+  while(stack.length){
+   const [i,j]=stack.pop(),[x,y]=P[i],dx=P[j][0]-x,dy=P[j][1]-y,l=Math.hypot(dx,dy)||1;let m=tol,k=-1;
+   for(let q=i+1;q<j;q++){const e=Math.abs((P[q][0]-x)*dy-(P[q][1]-y)*dx)/l;if(e>m){m=e;k=q}}
+   if(k>0){keep[k]=1;stack.push([i,k],[k,j])}
+  }
+  // Ajusta una recta a cada lado y usa el cruce de rectas vecinas como esquina.
+  const base=[];let last=0;
+  for(let i=1;i<=len;i++)if(keep[i]){
+   const a=P[last],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),c=i-last>9?2:i-last>5?1:0;let x=0,y=0,n=0;for(let q=last+c;q<=i-c;q++){x+=P[q][0];y+=P[q][1];n++}x/=n;y/=n;
+   let xx=0,xy=0,yy=0;for(let q=last+c;q<=i-c;q++){const u=P[q][0]-x,w=P[q][1]-y;xx+=u*u;xy+=u*w;yy+=w*w}
+   const fit=n>3&&l>3.2;if(l>0)base.push({len:l,x:fit?x:(a[0]+b[0])/2,y:fit?y:(a[1]+b[1])/2,t:fit?.5*Math.atan2(2*xy,xx-yy):Math.atan2(b[1]-a[1],b[0]-a[0]),a,b});last=i
+  }
+  const plain=base.map(q=>q.a);
+  // Dirección principal: la mayoría de las fachadas son paralelas o perpendiculares.
+  const turn=(a,b)=>{let d=(a-b)%(Math.PI/2);if(d>Math.PI/4)d-=Math.PI/2;if(d<-Math.PI/4)d+=Math.PI/2;return d},sum=base.reduce((a,q)=>a+q.len,0);
+  let axis=0,score=0;for(const q of base){if(q.len<4)continue;let n=0;for(const o of base)if(Math.abs(turn(o.t,q.t))<.2)n+=o.len;if(n>score){score=n;axis=q.t}}
+  let shift=0;for(const o of base){const d=turn(o.t,axis);if(Math.abs(d)<.2)shift+=d*o.len}axis+=score?shift/score:0;
+  const square=score>.62*sum,sides=base.map(q=>({...q}));
+  if(square)for(const q of sides){const d=turn(q.t,axis);if(Math.abs(d)<.36||q.len<5){q.t-=d;q.k=Math.round((q.t-axis)/(Math.PI/2))&1}else q.k=-1}
+  const gap=(a,b)=>Math.abs((b.x-a.x)*Math.sin(a.t)-(b.y-a.y)*Math.cos(a.t));
+  // Une tramos paralelos casi alineados y elimina escalones del tamaño del ruido.
+  for(let again=true,turns=0;again&&sides.length>4&&turns<300;turns++){
+   again=false;
+   for(let i=0;i<sides.length&&sides.length>4;i++){
+    const j=(i+1)%sides.length,a=sides[i],b=sides[j],same=square?a.k>=0&&a.k===b.k:Math.abs(Math.sin(a.t-b.t))<.12;
+    if(same&&gap(a,b)<2.1){const w=a.len+b.len;a.x=(a.x*a.len+b.x*b.len)/w;a.y=(a.y*a.len+b.y*b.len)/w;if(!square&&b.len>a.len)a.t=b.t;a.b=b.b;a.len=w;sides.splice(j,1);again=true;break}
+    if(b.len<(square?2.5:1.6)){const c=sides[(j+1)%sides.length],mid=[(b.a[0]+b.b[0])/2,(b.a[1]+b.b[1])/2];a.b=c.a=mid;sides.splice(j,1);again=true;break}
+   }
+  }
+  const poly=[];
+  sides.forEach((q,i)=>{
+   const o=sides[(i+sides.length-1)%sides.length],od=[Math.cos(o.t),Math.sin(o.t)],qd=[Math.cos(q.t),Math.sin(q.t)],d=od[0]*qd[1]-od[1]*qd[0],v=q.a;
+   const on=(l,D)=>{const t=(v[0]-l.x)*D[0]+(v[1]-l.y)*D[1];return [l.x+t*D[0],l.y+t*D[1]]};
+   if(Math.abs(d)<.2){if(gap(o,q)<.6)poly.push(v);else poly.push(on(o,od),on(q,qd));return}
+   const t=((q.x-o.x)*qd[1]-(q.y-o.y)*qd[0])/d,x=o.x+t*od[0],y=o.y+t*od[1];poly.push(Math.hypot(x-v[0],y-v[1])<(square?5:3)?[x,y]:v)
+  });
+  const now=poly.length<3?0:area65(poly);return Math.sign(now)===sign&&Math.abs(now/raw-1)<.16?poly:plain
  }
- // Volumen cerrado: techo recortado por la máscara y una pared por cada tramo del contorno.
+ function shape65(entry){
+  if(entry.shape!==undefined)return entry.shape;
+  classes65(entry);if(!entry.loops.length)return entry.shape=null;
+  const fill=new Path2D(),edge=[new Path2D(),new Path2D()];
+  for(const {pts,kind} of entry.loops)for(const path of [fill,edge[kind-1]]){pts.forEach((q,i)=>i?path.lineTo(...q):path.moveTo(...q));path.closePath()}
+  return entry.shape={fill,edge}
+ }
+ // Recorta un lazo al cuadrado de la tesela para el volumen 3D.
+ function clip65(pts){
+  let a=pts;for(const [c,v,s] of [[0,0,1],[0,256,-1],[1,0,1],[1,256,-1]]){const o=[];for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length],P=s*(p[c]-v)>=0,Q=s*(q[c]-v)>=0;if(P)o.push(p);if(P!==Q){const t=(v-p[c])/(q[c]-p[c]),k=[p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])];k[c]=v;o.push(k)}}a=o}
+  return a
+ }
+ const onRim=(a,b)=>a[0]===b[0]&&(a[0]===0||a[0]===256)||a[1]===b[1]&&(a[1]===0||a[1]===256);
+ // Con GPU las copias recoloreadas ya viven en texturas y se liberan los lienzos.
+ function drop(entry){if(entry.colored){forget65(entry);const i=recent65.indexOf(entry);if(i>=0)recent65.splice(i,1)}}
+ function roofs(entry,p){color(entry,p);return entry.roofs||entry.img}
+ // Volumen cerrado: techo triangulado y una pared por cada lado, sin tocar el borde de tesela.
  // Los modelos 3D ya cubren su huella, así que se retira de aquí para no duplicarla.
  function relief(entry,r){
   if(entry.mask!==undefined)return entry.mask;
-  const cls=classes65(entry).slice(),cover=entry.cover.slice(),inside=models60.filter(m=>m.c>r.x&&m.a<r.x+r.size&&m.d>r.y&&m.b<r.y+r.size);
-  if(inside.length){
-   const q=canvas().getContext('2d',{willReadFrequently:true}),k=256/r.size;
-   q.setTransform(k,0,0,k,-r.x*k,-r.y*k);q.lineWidth=.24;q.lineJoin='round';for(const m of inside){q.fill(m.path);q.stroke(m.path)}
-   const v=q.getImageData(0,0,256,256).data;for(let i=0;i<65536;i++)if(v[4*i+3]>127)cls[i]=cover[i]=0
+  classes65(entry);const inside=models60.filter(m=>m.c>r.x&&m.a<r.x+r.size&&m.d>r.y&&m.b<r.y+r.size),k=r.size/256,ask=inside.length&&canvas().getContext('2d');
+  const taken=pts=>{if(!ask)return false;ask.lineWidth=.35;let n=0,all=0;pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];for(const t of [0,.5]){const x=r.x+k*(p[0]+t*(q[0]-p[0])),y=r.y+k*(p[1]+t*(q[1]-p[1]));all++;if(inside.some(m=>ask.isPointInPath(m.path,x,y,'evenodd')||ask.isPointInStroke(m.path,x,y)))n++}});return n>all*.5};
+  const loops=entry.loops.filter(l=>l.hole||!taken(l.pts)).map(l=>({...l,pts:clip65(l.pts)})).filter(l=>l.pts.length>2&&Math.abs(area65(l.pts))>.5);
+  if(!loops.some(l=>!l.hole))return entry.mask=null;
+  const verts=[],index=[],rims=[],walls=[],path=new Path2D();
+  const within=(ring,[x,y])=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>y!==v>y&&x<(u-a)*(y-b)/(v-b)+a)c=!c}return c};
+  for(const {pts} of loops){pts.forEach((q,i)=>i?path.lineTo(...q):path.moveTo(...q));path.closePath()}
+  if(typeof earcut65==='function')for(const o of loops.filter(l=>!l.hole)){
+   const flat=o.pts.flat(),holes=[],base=verts.length/5;
+   for(const h of loops)if(h.hole&&within(o.pts,h.pts[0])){holes.push(flat.length/2);flat.push(...h.pts.flat())}
+   for(let i=0;i<flat.length;i+=2)verts.push(flat[i],flat[i+1],1,0,0);for(const t of earcut65(flat,holes))index.push(base+t)
   }
-  let count=0;for(const v of cls)if(v)count++;
-  if(count<12)return entry.mask=null;
-  const field=field65(cls,cover),chains=chains65(field);if(!chains.length&&!field.some(v=>v>127))return entry.mask=null;
-  const verts=[0,0,1,0,0,256,0,1,0,0,0,256,1,0,0,256,256,1,0,0],index=[0,1,2,1,3,2],rims=[],walls=[];
-  for(const pts of chains)for(let i=1;i<pts.length;i++){
-   const [x,y]=pts[i-1],[u,v]=pts[i],l=Math.hypot(u-x,v-y);if(l<.05)continue;
+  const roofCount=index.length;
+  for(const {pts,kind} of loops)for(let i=0;i<pts.length;i++){
+   const a=pts[i],c=pts[(i+1)%pts.length],[x,y]=a,[u,v]=c,l=Math.hypot(u-x,v-y);if(l<.05||onRim(a,c))continue;
    const nx=-(v-y)/l,ny=(u-x)/l,b=verts.length/5;
-   verts.push(x,y,0,nx,ny,u,v,0,nx,ny,u,v,1,nx,ny,x,y,1,nx,ny);index.push(b,b+1,b+2,b,b+2,b+3);rims.push(b+3,b+2);
-   const X=Math.min(255,Math.max(0,Math.round((x+u)/2-2.2*nx-.5))),Y=Math.min(255,Math.max(0,Math.round((y+v)/2-2.2*ny-.5)));
-   walls.push(x,y,u,v,nx,ny,cls[Y*256+X]===2?1:0)
+   verts.push(x,y,0,nx,ny,u,v,0,nx,ny,u,v,1,nx,ny,x,y,1,nx,ny);index.push(b,b+1,b+2,b,b+2,b+3);rims.push(b+3,b+2);walls.push(x,y,u,v,nx,ny,kind===2?1:0)
   }
-  return entry.mask={field,verts:new Float32Array(verts),index:new Uint32Array(index),rim:new Uint32Array(rims),walls:new Float32Array(walls)}
+  return entry.mask={path,roofCount,verts:new Float32Array(verts),index:new Uint32Array(index),rim:new Uint32Array(rims),walls:new Float32Array(walls)}
  }
  // Techo recortado para el dibujo sin GPU.
  function roof(entry,p){
-  const m=entry.mask,image=color(entry,p),id=entry.tone||'img';
+  const m=entry.mask,image=roofs(entry,p),k=quality62.mode==='High'?2:1,id=(entry.tone||'img')+k;
   if(m.id===id)return m.roof;
-  if(!m.alpha){
-   m.alpha=canvas();const q=m.alpha.getContext('2d'),file=q.createImageData(256,256);
-   for(let i=0;i<65536;i++)file.data[4*i+3]=Math.min(255,Math.max(0,(m.field[i]-127)*3+127));q.putImageData(file,0,0)
-  }
-  m.roof||=canvas();const q=m.roof.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,256,256);q.drawImage(m.alpha,0,0);q.globalCompositeOperation='source-in';q.drawImage(image,0,0);
-  m.id=id;return m.roof
+  m.roof||=canvas();m.roof.width=m.roof.height=256*k;const q=m.roof.getContext('2d'),ink=blue65.palette(p);q.scale(k,k);q.save();q.clip(m.path);q.drawImage(image,0,0,256,256);q.restore();
+  q.lineWidth=.7;q.globalAlpha=.5;q.strokeStyle=ink?ink.rim:'#64799a';q.stroke(m.path);m.id=id;return m.roof
  }
  function grid(z,x0,y0,x1,y1){
   const size=256/2**z,rows=[];
   for(let y=Math.floor((206+Math.max(0,y0))/size);y<(206+Math.min(H,y1))/size;y++)
    for(let x=Math.floor((202+Math.max(0,x0))/size);x<(202+Math.min(W,x1))/size;x++){
     const path=z+'/'+z+','+y+','+x+'.jpg';
-    rows.push({path,x:x*size-202,y:y*size-206,size,entry:touch63(path)})
+    const e=touch63(path);rows.push({path,x:x*size-202,y:y*size-206,size,entry:e?.ready?e:undefined})
    }
   return rows
  }
@@ -5369,42 +5495,59 @@ const atlas61=(()=>{
   ctx.fillStyle=styles[theme].sea;ctx.fillRect(0,0,tile.width,tile.height);
   ctx.setTransform(u*factor,0,0,u*factor,-x*tile.width,-y*tile.height);
   ctx.lineJoin=ctx.lineCap='round';
-  this.paintGround(ctx,u,z,styles[theme],f=>f.c*u>=x*256-6&&f.a*u<=x*256+262&&f.d*u>=y*256-6&&f.b*u<=y*256+262);
+  const inside=f=>f.c*u>=x*256-6&&f.a*u<=x*256+262&&f.d*u>=y*256-6&&f.b*u<=y*256+262,photo=z>=2&&this.showBuildings&&this.detail!==false;
+  // Mientras llega la imagen solo se ve tierra, parques y arena. El plano vectorial completo
+  // entra si no hay conexión o la imagen falla, para no mezclar dos dibujos distintos.
+  if(photo&&navigator.onLine)this.paintGround(ctx,u,-9,styles[theme],inside,false);else this.paintGround(ctx,u,z,styles[theme],inside);
   tile.dataset.quality=quality62.mode;
   if(z<2||!this.showBuildings||this.detail===false)return tile;
   const step=256/2**z,left=x*step,top=y*step,p=styles[theme];
   const rows=grid(Math.max(2,Math.min(z+profile.bias,profile.bias<0?5:6)),left,top,left+step,top+step);
   const q=tile.getContext('2d'),scale=tile.width/step;
   for(const r of rows){
-   const show=e=>{
+   const show=(e,o=r)=>{
     if(!e||tile.retired61)return;
+    if(o===r)r.shown=()=>show(e);
     // Las teselas de origen no empiezan en el mismo punto que las de Leaflet: se recorta la zona común.
-    const image=color(e,p),X=Math.max(r.x,left),Y=Math.max(r.y,top),X1=Math.min(r.x+r.size,left+step),Y1=Math.min(r.y+r.size,top+step),k=256/r.size;
+    const image=color(e,p),X=Math.max(o.x,r.x,left),Y=Math.max(o.y,r.y,top),X1=Math.min(o.x+o.size,r.x+r.size,left+step),Y1=Math.min(o.y+o.size,r.y+r.size,top+step),k=256/o.size;
     if(X1<=X||Y1<=Y)return;
-    const x0=Math.round((X-left)*scale),y0=Math.round((Y-top)*scale),dw=Math.round((X1-left)*scale)-x0,dh=Math.round((Y1-top)*scale)-y0,from=[(X-r.x)*k,(Y-r.y)*k,(X1-X)*k,(Y1-Y)*k];
+    const x0=Math.round((X-left)*scale),y0=Math.round((Y-top)*scale),dw=Math.round((X1-left)*scale)-x0,dh=Math.round((Y1-top)*scale)-y0,from=[(X-o.x)*k,(Y-o.y)*k,(X1-X)*k,(Y1-Y)*k];
     q.save();q.resetTransform();q.imageSmoothingQuality='high';
-    if(!(high&&scale>k*1.05&&enlarge65(q,image,...from,x0,y0,dw,dh)))q.drawImage(image,...from,x0,y0,dw,dh);
-    const line=high&&z>=5&&rim(e);
-    if(line){
-     // Contorno exacto a la resolución de la pantalla, encima de la tesela ampliada.
-     const f=scale/k,ink=blue65.palette(p);
-     q.beginPath();q.rect(x0,y0,dw,dh);q.clip();q.translate((r.x-left)*scale,(r.y-top)*scale);q.scale(f,f);
-     q.lineJoin='round';q.lineWidth=.9*pixel/f;q.globalAlpha=ink?.8:.45;q.strokeStyle=ink?ink.edge:p===cityStyle||p===day60?'#64799a':p.curb;q.stroke(line)
+    const big=scale>k*1.05,put=c=>{if(!(high&&big&&o===r&&enlarge65(q,c,...from,x0,y0,dw,dh)))q.drawImage(c,...from,x0,y0,dw,dh)};
+    const ink=blue65.palette(p),shape=o===r&&big&&ink&&shape65(e);
+    if(!shape)put(image);
+    else{
+     // Suelo, techos recortados por su contorno y línea fina a la resolución de la pantalla.
+     put(e.ground);const f=scale/k;q.beginPath();q.rect(x0,y0,dw,dh);q.clip();
+     const world=()=>{q.translate((o.x-left)*scale,(o.y-top)*scale);q.scale(f,f)};
+     q.save();q.save();world();const area=new Path2D();area.addPath(shape.fill,q.getTransform());q.restore();q.clip(area);put(e.roofs);q.restore();
+     world();q.lineJoin='round';q.lineWidth=1.05*pixel/f;q.strokeStyle=ink.rim;q.stroke(shape.edge[1]);q.lineWidth=1.25*pixel/f;q.strokeStyle=ink.edge;q.stroke(shape.edge[0])
     }
     q.restore();
     for(const f of verified65()){q.save();q.lineWidth=2.4/u;q.strokeStyle=accent65;q.stroke(f.path);q.restore()}
     tile.dataset.detail='gtadb';tile.dataset.nativeZoom=r.path[0]
    };
-   if(r.entry)show(r.entry);else get(r.path).then(show)
+   const want=n=>get(r.path).then(e=>{
+    if(tile.retired61)return;if(e)return show(e);
+    if(!tile.plain){tile.plain=true;this.paintGround(ctx,u,z,styles[theme],inside);for(const o of rows)o.shown?.()}
+    if(n<4)setTimeout(()=>{if(!tile.retired61)want(n+1)},[5000,9000,20000,40000][n])
+   });
+   if(r.entry)show(r.entry);
+   else{
+    // Vista previa con la imagen de un nivel menor, si llega antes.
+    const [,Y,X]=r.path.split('/')[1].replace('.jpg','').split(',').map(Number),Z=+r.path[0],up=Math.min(2,Z-2);
+    if(up>0){const s=256/2**(Z-up),o={path:(Z-up)+'/'+(Z-up)+','+(Y>>up)+','+(X>>up)+'.jpg',x:(X>>up)*s-202,y:(Y>>up)*s-206,size:s};get(o.path,true).then(e=>{if(e&&!r.shown)show(e,o)})}
+    want(0)
+   }
   }
   return tile
  };
  layer.on('tileunload',e=>{e.tile.retired61=true;setTimeout(()=>{e.tile.width=e.tile.height=0},400)});
  window.addEventListener('online',()=>{failed.clear();layer.redraw()});
- return {grid,get,color,relief,roof,drop,peek:path=>loaded.get(path),failed:path=>failed.get(path)>Date.now()}
+ return {grid,get,color,roofs,loops:e=>{classes65(e);return e.loops},relief,roof,drop,peek:path=>{const e=loaded.get(path);return e?.ready?e:undefined},failed:path=>failed.get(path)>Date.now()}
 })();
 
-const version65='6.6.0';
+const version65='6.7.1';
 // My Leonida · territory and appearance. Runs after the existing catalog.
 (()=>{
 const districts=[["Vice City",[[[371,523.3],[381.3,530.3],[391.1,535.1],[391.3,536.1],[393.9,535.8],[396.2,539.8],[389,541.3],[382.1,539.9],[379,538.3],[374,533.3],[372.9,531.1],[373.6,530.3],[376.4,531.6],[371.8,528.2],[371,523.3]],[[371.1,522.2],[372.4,516.4],[375.4,511.7],[380.6,511.8],[378.7,509.5],[379,508.3],[382.1,506.7],[389,505.3],[395.9,506.7],[401.7,510.6],[405.6,516.4],[407,523.3],[406.7,526.8],[404,533.3],[398.9,538.3],[393.3,534.1],[381,529.4],[371.1,522.2]],[[406.9,489.6],[407.9,484],[410.7,487],[408.4,483.3],[409.9,479.6],[414.7,474.8],[414.4,476.9],[416.3,477.2],[417.2,474.9],[416.2,474],[418,473],[426.2,471.7],[433.6,478.2],[428.2,471.9],[431.6,469.6],[438.1,466.9],[441.6,466.6],[447.8,467.8],[451.4,462.5],[454.1,460.2],[460.6,457.5],[464.4,457.2],[467.8,452.5],[475.6,446.8],[482.1,445.4],[482,444.5],[488.2,447.6],[487.1,450.7],[486.3,450.4],[480.5,456.2],[471.1,461.8],[466.4,468.4],[460,473.3],[451.5,477.4],[441.5,479.1],[440.8,480.2],[436.5,480.3],[434.1,478.7],[435.8,481.5],[430.1,488.4],[430.8,489.1],[434.4,484],[438.5,480.9],[439.3,481.7],[443.1,480.7],[444.9,479.1],[444.9,480.2],[449,479.2],[452.9,480.4],[454.4,476.7],[463.5,472.3],[469,471.7],[470.3,470.5],[469.6,469.9],[472.4,468.4],[474.3,469.3],[474.1,466.4],[475.6,462.9],[473.6,462],[477.8,462.3],[476.7,461.4],[477.6,460.7],[478.9,461.2],[478.6,459.7],[483.2,458.3],[488.2,452],[492.2,443.3],[494.5,440.3],[496.9,440.1],[498.1,438.7],[499.3,439.6],[503.5,437.9],[513.3,437.3],[514.3,439.6],[512.2,440.5],[514.4,440.8],[513.7,448],[514.3,448.5],[513.6,448.6],[512.8,451.8],[513.6,451.8],[511.8,453.6],[510.1,452.9],[508.2,454],[506.2,461.1],[504.3,462.8],[505.2,463.8],[504.7,466.6],[503.1,466.9],[502.8,467.9],[503.7,469],[502.8,471.9],[504.4,476],[504.3,479.6],[507.6,479],[504.2,480.4],[505.1,485.8],[506.4,486.1],[507.3,484.8],[508.1,485.5],[506.3,491.1],[507,489.8],[508.6,490.5],[507.7,493.6],[505.5,493.4],[505.1,494.3],[510.8,495.5],[510.4,496.2],[507.9,496],[509.1,496.5],[508.6,498.3],[509.3,498.6],[508.6,498.9],[508.4,501.4],[504.2,502.8],[504.2,512],[508.4,513.9],[507.3,512.4],[507.7,511.3],[509.8,511.2],[510.3,510.1],[506.4,507.9],[510.5,509.7],[511.6,507.8],[511.1,507.1],[513,504.9],[514.2,507.3],[509.1,516.6],[508.4,518.5],[509.2,518.5],[508.1,519],[505.7,523.6],[504.8,529.8],[496.4,533],[496.1,534],[496.9,534.7],[499.7,535.5],[500.1,538.4],[495.1,543.8],[494.2,545.6],[495.1,546.1],[493.7,546.4],[492.9,550.5],[494.2,555.1],[493.2,557.6],[487.2,563],[489.4,564],[487.1,563.8],[489.3,564.6],[487,564.3],[486.2,565.6],[485.7,567.6],[486.8,567.6],[484.9,569.6],[486.2,570.5],[485.7,574.1],[486.7,575.1],[486.4,576.9],[484.3,577.8],[483.3,576.9],[482.2,577.9],[484.7,580.6],[481.5,582.8],[480.3,580.8],[474.1,584.1],[482.3,596.1],[483.3,598.5],[482.4,599.7],[479.9,598.7],[475.5,593.7],[475.1,594.8],[479.8,600.1],[477.5,601.2],[472.2,594.9],[472.3,591.2],[474.8,593.8],[475.2,593.4],[472.4,589.8],[470.9,590.1],[470.9,593.8],[468.6,592.6],[467.8,589.3],[472.9,583.9],[467.1,589],[467.1,592.2],[462.9,590.8],[467.9,593.5],[467.9,597.9],[471.8,600.7],[466.9,605.6],[460.1,608.5],[453.5,605.4],[455.5,604.6],[457.3,605.9],[460.3,605.4],[455.4,600.3],[455,597.7],[452.6,598.5],[453.1,600.4],[454.6,600.6],[451.9,602.8],[451.4,601.2],[447.6,601.8],[447.4,602.9],[444.4,601.6],[445.8,601.6],[445.1,600.4],[443.6,601.3],[442.2,600.6],[442.6,598.4],[445.3,595.9],[453.3,594.2],[454.5,595.3],[458,593.4],[464.4,586],[463.8,585.3],[459.6,585.6],[461.6,588.1],[457.6,591.8],[454.5,591.6],[450.8,593.9],[450.3,592.3],[449.2,592.3],[443.7,571.6],[444.3,570.9],[442.6,570.6],[443.3,569.6],[442.3,565.8],[434.8,561],[441.6,556.7],[446.5,551.4],[442.5,544.3],[441.2,538.1],[439.3,534.7],[438.2,531.3],[438.2,524.5],[431.1,523.1],[425.3,519.2],[421.4,513.4],[420,506.8],[412.7,502.7],[418.9,502.2],[420.2,499.9],[423.1,497.9],[422.8,497.1],[422.3,496.7],[418.8,499.2],[416.6,498.8],[416.3,496.8],[409.8,492.8],[411.4,490.3],[410.8,487.3],[409.9,488],[409.7,491.5],[407.3,493.3],[406.9,489.6]],[[428.4,574.6],[429.8,567.7],[432.2,563.7],[439.8,568.8],[441,570.9],[442.6,570.8],[438.8,573.1],[428.5,575.2],[428.4,574.6]],[[428.5,576],[443.1,572.8],[447.1,585.6],[448.3,593.9],[443.9,596.1],[441.6,598.9],[438.4,590.7],[429.5,580.6],[428.5,576]],[[432.4,563.4],[434.6,561.4],[441.7,566.5],[442.3,569.3],[432.4,563.4]],[[481.9,443.3],[483.3,436.4],[484.9,433.3],[489.4,427.5],[495.2,423.6],[504.6,421.5],[517,424.6],[515.6,429.5],[510.9,433.4],[509.4,436.1],[505.4,436.9],[503,436.3],[501.4,438.4],[500,437.1],[496.4,437.7],[491.8,440.1],[488.1,445.8],[481.9,443.3]],[[492.9,569.6],[494.8,564.4],[500.3,561.7],[504.8,561.7],[510.8,556.8],[514.1,557.2],[515.3,558.6],[517.4,559.1],[517.6,561.7],[516.6,563.5],[515.2,563.6],[508.3,569.1],[505.9,574.8],[501.5,579.3],[499.9,578.3],[499,578.8],[499.2,577.6],[497.6,576.4],[495.7,576.4],[496.6,575.1],[493.7,572.1],[492.9,569.6]],[[498.9,552.1],[502.9,535.8],[504.8,535.9],[515.9,541.6],[516.4,544.5],[515.4,545.9],[514.3,546.6],[510,543.9],[506.6,546.4],[504.8,545.8],[506.1,548],[504.9,550],[506.1,551.3],[501,554.3],[499.2,553.8],[498.9,552.1]],[[511.7,496],[516.1,492.6],[523.8,494.6],[524.1,496.3],[526.8,499],[526.8,504.8],[528.4,508],[527.4,509.2],[517,506.8],[513.8,499.4],[514.4,498.9],[513.3,497.8],[513.8,496.5],[511.7,496]],[[512.3,529.8],[513.1,527.1],[514.6,526.8],[516.3,519.9],[518.1,520.4],[517.9,519.6],[519.5,519.6],[526.3,521.4],[524.2,522],[521.3,525.5],[521.4,526.6],[527.1,531.9],[527.8,533.2],[526.4,534.1],[524.6,532.3],[522.8,534.2],[521,532.4],[519.3,532.9],[520.1,534.8],[519.4,533.6],[517.6,534.1],[513.4,531.6],[512.3,529.8]],[[514.1,451.8],[515.1,448.2],[519.3,449.4],[524.5,449.3],[524.7,451.7],[514.1,451.8]],[[515.9,436.3],[516.4,433.6],[519.6,428.5],[522.3,434.2],[521.3,435.6],[523.5,437.8],[522.3,438.6],[519.6,436.9],[522.9,439.1],[523.5,438.2],[523.9,444.4],[517.8,441.4],[516.2,438.8],[515.9,436.3]],[[519.8,555],[521.4,547.1],[524.5,545.4],[526.6,545.8],[520.4,556.7],[519.8,555]],[[528.6,497.9],[529.3,496],[531.6,494.4],[533.6,496.4],[533.8,498.1],[537.5,497.4],[538.6,501],[535,503.4],[531.3,503.3],[528.6,500],[528.6,497.9]]]],["Vice Beach",[[[497.1,505.2],[499.4,499.7],[503.6,502.7],[500.2,505.9],[497.1,505.2]],[[519.6,428.5],[524.1,424.2],[529.6,421.1],[538,424.3],[544.7,431.5],[543.4,434.8],[536.6,442.8],[527,444.4],[524.1,444.1],[523.5,438.2],[525.1,438.6],[525.7,436.9],[524.8,435.7],[523,435.7],[522.7,434.3],[524.1,433.6],[522.3,434.2],[519.6,428.5]],[[528.9,416.1],[533.9,415.6],[539.4,417.2],[541.8,419],[545.4,424.1],[543,425.6],[539.5,421.3],[530.1,418.7],[528.9,416.1]],[[533.1,448.1],[540.9,441.6],[544.4,440.4],[551.9,443.5],[551.9,447],[549.7,449.4],[550.3,449.9],[553.8,447.4],[555.1,453.6],[553.6,456.8],[548.5,456.6],[550.4,459.1],[548.3,460.9],[544.8,459.1],[545,456.8],[540.6,454.8],[541.1,453.8],[544.9,455.2],[545.2,454],[539.1,451.6],[540.9,449.8],[540.3,448.9],[536.6,450.3],[534.8,449.9],[533.1,448.1]],[[533.1,471],[533.4,469.4],[536,467.8],[539.3,473.1],[534.8,473.6],[533.1,471]],[[536.6,513.3],[537.7,509.8],[543.3,510.7],[542.2,509.5],[542.4,508.4],[545.4,507.3],[547.8,509.8],[548.4,511.9],[549.4,512.1],[547.1,514.3],[545.6,514.3],[544,511.6],[542.4,511.6],[543.1,514.4],[536.6,513.3]],[[537.1,519.3],[537.9,517.8],[544,517.9],[547.5,520.8],[548.6,520.6],[553.2,524.3],[553,525.2],[555.2,526],[554.8,526.8],[555.4,526.3],[558.8,529.1],[560.9,533.9],[560.4,534.7],[555.6,535.5],[544.4,530.5],[539.4,525.5],[537.1,519.3]],[[539.8,497.1],[541.3,489.9],[543.9,491.9],[544.2,496.4],[540.4,499.8],[539.8,497.1]],[[541.1,416],[541.3,413.4],[543.4,409.9],[548,409.9],[550.1,412.1],[549.1,414.8],[547.3,415.5],[549.6,417.6],[549.9,420.1],[546.9,422.8],[545.4,422.1],[541.1,416]],[[545.4,483.9],[547.9,481.9],[548.2,480],[552.1,475.1],[552.4,468.8],[555.3,466.4],[560.9,464.3],[555.8,465.1],[555.3,456.1],[556.2,454],[559.9,453.8],[561.4,452.6],[561,450.9],[558.6,453.2],[556.4,452],[555.9,445.6],[557.3,445.3],[558.6,446.4],[560.5,444.4],[564.4,447],[565.1,450.6],[561.9,450.9],[561.8,451.6],[564.3,452.2],[566.8,454.3],[566.9,461],[565.4,462],[566.1,462.7],[568.3,460.4],[569.4,462.4],[570.7,461.8],[567.6,457.8],[568.1,450.6],[561.3,443.6],[563.4,441.5],[560.1,441.9],[555.5,437.4],[552,436.8],[551.7,434.9],[549.8,432.8],[551.4,430.4],[549.3,428.6],[549.3,427.5],[560.3,418.6],[561.5,418.6],[562.7,419.5],[559.4,420],[559.7,423.6],[561.9,427],[565.2,430.3],[571.9,440.1],[578.6,444.4],[580.8,444.5],[579.1,446.8],[581.6,463.5],[582.6,482.8],[579.6,506.5],[580.3,521.3],[581.4,526.9],[580.5,532],[577.1,531.8],[573.1,533.3],[568.5,528.4],[559.7,523.6],[559.1,522.1],[560.4,520.3],[559.1,520.7],[557.6,518.3],[556.7,518.4],[557.4,517.8],[556,515.2],[554.9,515.5],[555.7,517.1],[554.9,516.9],[554.2,514.6],[556.4,514.5],[556.4,509.1],[551.3,510.1],[555.9,507.8],[556.4,508.7],[556.6,507.5],[550.6,501.5],[549.7,496.9],[548.7,496.4],[549.4,493.5],[548.1,493.1],[549.3,493.1],[551.6,490.1],[549.1,486.3],[546.8,487.1],[548.9,486],[547.9,483.8],[545.4,483.9]],[[545.9,439.1],[546.8,436.8],[548.4,435.6],[551.1,437.4],[551.8,437],[552,438.2],[557.6,441.8],[553.4,441.8],[545.9,439.1]]]],["Gloriana Key",[[[511.8,576.2],[513.2,569.3],[517.6,561.7],[518.6,566.5],[517.6,569],[516.6,569.4],[515.6,568.4],[513.6,569.1],[513.9,571.1],[516.3,570.1],[513.7,584.1],[511.8,576.2]],[[519.3,576.1],[520.3,574.6],[524.3,573.1],[523.5,572.2],[520.6,572.8],[520.8,571.2],[524,570.7],[525.1,571.4],[535.6,566.6],[539.1,566.9],[537.2,566.5],[540.4,562.6],[540,560.8],[535.5,558.3],[528.9,559.6],[525,561.3],[524.8,559.8],[520.6,559.3],[521.6,559],[520.4,556.7],[526.6,545.8],[536.1,544.9],[538.8,546.2],[539.6,547.8],[542.1,549],[541.2,549.6],[541.7,552],[544.5,557.1],[548.6,554.3],[548.5,553.6],[547.1,554],[547.9,549.1],[550,550.2],[549.7,552.1],[550.8,554.3],[549.9,563.9],[548.5,566.5],[549,565.3],[547.1,566.2],[541.9,573],[538.3,575.4],[535.4,578.8],[531.8,580.9],[524.4,581.2],[521.4,580.4],[519.3,577.8],[519.3,576.1]]]],["Hamlet",[[[396.5,599.5],[402,584.9],[407.8,581.7],[405.7,585.3],[407.9,583.9],[412.8,586.7],[413.9,588.4],[413.2,592],[409.4,594],[408.4,599.4],[404.3,600.5],[401.6,604.9],[401.9,606.1],[398.7,603.6],[398.7,601.3],[396.5,599.5]],[[397.4,617.5],[399.3,609.7],[398.7,609.1],[403.3,608.1],[404.6,609.3],[403.8,613.5],[401.8,613.1],[399.9,614.6],[398.9,614.1],[399.7,615.5],[399.1,616.3],[398.6,615.6],[397.4,617.5]],[[397.6,619.8],[398.6,618.1],[399,619.9],[400.8,619.7],[400.2,618.9],[401.4,618],[399.3,617.8],[400.4,617.3],[400.1,615.5],[401.4,614.1],[402.3,614.7],[402.5,613.6],[403.4,614.9],[403.9,613.9],[403.9,615.4],[401.7,617.8],[402.7,618],[402.3,619.1],[404.6,618.5],[404.2,622],[403.2,622.3],[402.9,620.1],[402.8,621.7],[401.9,621.1],[400.6,622.4],[400.9,623.1],[401.8,621.6],[402.6,622.6],[401.3,623],[400.6,625.4],[403.9,624.4],[403.7,626.4],[401.6,627.9],[400.6,627.5],[401.6,627.2],[400.7,626.6],[401.3,626],[400,626.7],[399,624.8],[397.8,621.1],[398.6,620.4],[397.7,620.6],[397.6,619.8]],[[404.9,609],[405.3,607.8],[407.8,606.4],[410.9,598.9],[414.1,595.5],[414.2,592.9],[417,590.9],[419.6,591.4],[434.1,600.6],[434.6,599.7],[413.1,586.8],[409.7,583.4],[410.2,581],[421,579.4],[429.4,580.5],[430.7,581.7],[438.4,590.7],[441.6,598.9],[440.4,600.9],[439,601.4],[434.7,600.9],[441.4,603.4],[445.3,607.4],[446.3,610.6],[444.8,616.5],[445.2,622.4],[440.6,623.3],[436.2,627.6],[435.8,632.4],[438.4,637.9],[438.2,640.4],[436.9,641.3],[437.6,642.5],[433.6,643.3],[433.4,635.5],[432.1,632.2],[430.6,638.1],[432.1,639.9],[430.7,640.1],[432.1,643.4],[431.6,642.3],[431,643.3],[425.5,642],[418.1,637.6],[419.7,637.9],[418.8,635.7],[417.9,636.6],[418.2,635.6],[417.1,634.9],[415.4,635.5],[414.1,634.3],[413.9,635.4],[412.2,634.3],[412.6,629.1],[411.5,632.1],[411.1,629.5],[410.1,629.4],[410.3,631.1],[409.2,629.4],[409.1,627.9],[410.1,628.9],[409.4,626.3],[410.2,627.4],[407.2,617.9],[408.2,616.9],[407.8,615.4],[409.7,613.8],[408.6,613.9],[408.8,613],[408.1,613.6],[407.6,612.8],[407.3,613.6],[408.6,614.3],[407.1,615.4],[406.7,614.9],[407.7,614.6],[405.9,611.4],[406.6,610.4],[404.9,609]],[[441.2,600.6],[441.9,599.8],[443.6,601.3],[443.3,602.5],[445.8,604.2],[446.3,603.6],[444.1,602.4],[444.4,601.6],[447.4,602.9],[448.4,605.3],[451.8,604.8],[458.8,607.8],[456.8,609.6],[457.6,610.4],[458.3,609.1],[459.4,608.9],[458.9,607.9],[460.1,608.6],[460.6,612.5],[460,619.2],[458.9,618.6],[458,619.3],[455.7,621.9],[454.8,624.7],[447.3,624.9],[443.1,630.2],[442.3,628.9],[446.6,623.3],[447.6,610.1],[446.4,606.9],[441.6,602.5],[441.2,600.6]]]],["Capri",[[[276.9,500.3],[277.4,498.3],[279,497.3],[284.3,498.9],[279.8,495.9],[278.1,492.6],[278.8,489.8],[282,486.7],[283.8,486.6],[284.8,489.4],[282.8,491.3],[283.6,493.9],[286.8,492.1],[289.4,493.9],[290.1,492.1],[291.4,492],[291.3,490.8],[292.9,490.7],[294.2,491],[294.3,492.8],[295.4,491.3],[298,491.1],[304.1,492.7],[305.9,491.9],[307.4,492.5],[304.3,490.4],[311.3,492.9],[312,492.4],[318,499.9],[322.5,502.4],[325.3,506.1],[327.1,507.1],[332,507.9],[330.1,507.3],[337.4,507.1],[331.8,514.3],[330.8,518.9],[328.7,518.8],[327.1,521.3],[327.6,522.4],[324.6,527.4],[322.6,528.2],[319.7,526.9],[321.1,528.2],[323.6,528.4],[327.3,524.8],[333.3,527.4],[334.9,532.3],[334.9,539.3],[332.2,545.8],[329.9,548.5],[327.2,550.8],[321.1,553.3],[320.4,550.9],[318.1,549],[318.7,547.1],[315.8,545.8],[310.1,532],[309.8,528.8],[310.8,528],[309.6,528.3],[315.6,524.3],[314,524.4],[308.1,528.6],[304.3,524.4],[300.5,524.7],[299,521.4],[296.1,520.7],[295.4,521.9],[294.6,521.1],[295.6,520.4],[289.3,515.7],[285.5,518.8],[288.9,515.3],[282.1,506.7],[280.6,507],[282.6,505.6],[281.2,503.1],[276.9,500.3]],[[279.8,533.1],[285.1,526.7],[287.3,528.4],[285.6,530.9],[286.4,534.1],[288.9,534.2],[293.6,537.1],[295.4,536.6],[299.9,537.4],[300.6,540.8],[300,541],[299.3,538.8],[292,539],[279.8,533.1]],[[287.3,478.6],[287.6,473.6],[291.4,471.4],[298.3,470],[305.2,471.4],[311,475.3],[313.9,479.1],[316.2,480.1],[314.1,480.3],[313.6,482.9],[315.4,484.7],[319.1,484.8],[320.1,482.1],[324.4,482.3],[327.8,483.4],[333.6,487.3],[337.5,493.1],[338.6,496.5],[338.7,502.5],[336.3,502.2],[331,505.9],[327.8,505.6],[325.1,501.8],[324.9,498.4],[319.3,495.7],[314.8,489.8],[304.9,488.4],[292.3,483.8],[288.3,480.6],[287.3,478.6]],[[288.8,530.8],[290.1,529.2],[298.5,533.3],[298.7,534.6],[297.9,535.9],[294.9,535.8],[294.1,534.6],[294.7,533.5],[293.7,533.5],[294.4,532.9],[290.8,533.4],[288.8,530.8]],[[300.3,541.8],[304.6,542.4],[305.2,544.1],[303.7,544.8],[304.1,546],[303.3,546.4],[304.3,546.4],[305.1,544.9],[306.5,547.7],[305.6,544.4],[306.4,541.4],[305.8,542.2],[304.4,541.4],[308.3,538.8],[305.8,539.4],[305.7,537.9],[307.6,537.1],[311.9,543],[309.9,543.9],[310.2,542.1],[308.6,541.1],[307.3,545.1],[308.5,541.4],[309.6,542.1],[309.6,543.3],[308.6,543.5],[309.5,544.2],[312.4,543.8],[313.8,552.3],[313,553.2],[307.2,550.8],[302.2,545.8],[300.3,541.8]]]],["Key Lento",[[[401.7,723.9],[407.8,719.9],[407.6,716.7],[407.8,717.4],[409.4,717.3],[410,715.4],[413.5,713.8],[413.7,711.9],[415.3,712.1],[416.3,709.9],[418.9,709.6],[420,707.8],[421.8,707.7],[424.6,705],[424,703.6],[422.3,705.1],[422.9,703.8],[422.1,702.9],[424.7,703],[427.1,699.1],[426.9,696.3],[430.6,695.8],[430.3,691.8],[431.1,690.9],[432.8,691.7],[433.4,688.1],[435.6,687.7],[439.6,682.9],[440.8,680.6],[439.6,676.6],[440.6,676.6],[440.6,675.2],[442.6,675.1],[444.1,671.2],[447.9,670.8],[450.1,672.2],[454.9,672.9],[455.1,673.9],[456.3,673.1],[454.9,676.5],[454.7,679.5],[455.4,679.9],[454.4,681.9],[455.2,682.6],[453.8,686.3],[451.1,689.9],[450.1,689.8],[449.8,691.1],[448,691.2],[445.9,693.1],[445.1,695.7],[439.3,699.4],[438.2,703.5],[436.1,705.6],[435.4,707.9],[431.9,711.3],[430.1,711.8],[425.6,717.3],[424.5,717.1],[422.3,718.6],[420.6,720.9],[418,720.8],[409.5,726.1],[402.5,726.3],[401.7,723.9]],[[422.4,661.5],[426.7,657.9],[428.1,653.5],[433.6,649.4],[433.8,647.4],[435.1,646.9],[436.1,648.9],[437.4,649.2],[438.8,646.1],[441.9,645.9],[442.2,646.9],[437.2,651.6],[437.2,652.9],[436.8,653.3],[436.3,651.6],[434.9,652.9],[434.4,657.4],[434,656.4],[431.6,656.1],[430.1,657.9],[430.9,658.9],[432.9,658.1],[434.2,659.8],[433.8,661.8],[431.8,661.8],[431.4,660.1],[429,660.4],[428,663.6],[424.1,665.1],[423.7,667.7],[422.4,661.5]],[[422.9,657.1],[425.4,651],[427.7,648.3],[428.4,649.3],[426.6,652.5],[426.2,657.5],[422.9,657.1]],[[454.3,666.1],[454.9,665.3],[456.7,665.5],[457.4,663.4],[456.3,662.9],[456.5,662.1],[463.8,661.1],[464.9,663.1],[465.8,662.8],[467.4,661.3],[465.8,660.1],[467.1,658.7],[470.1,661.7],[467.3,664.6],[465.7,669.8],[462,673.2],[461.7,667.4],[462.6,666.4],[461.5,665.3],[454.3,666.1]]]],["Watson Bay",[[[309.3,589.2],[311.9,591.3],[313.8,591.7],[315.1,590.8],[315.1,588.9],[312,585.9],[310.4,585.6],[310,584.4],[310.6,582.7],[313.9,581.6],[313,578.4],[318.8,573.5],[323.6,582.4],[320.6,586.9],[320.6,589.4],[327.8,596],[327.1,596.9],[328.8,596.9],[334.4,602.1],[331.6,603.4],[319.5,596.4],[313.6,596.1],[310.1,594.3],[309.3,589.2]],[[321.8,573.9],[322.9,572.6],[324.1,572.7],[326.3,575.4],[328.2,579.6],[326.8,580.4],[327,581.4],[325.6,580.9],[324.2,576.5],[321.8,573.9]],[[323.1,585.6],[325.1,583.1],[327,583.8],[331.4,583.1],[331.1,584.8],[334.6,586.6],[335.8,590.5],[334.6,591.5],[334.4,593.1],[338.6,599.8],[338.7,600.9],[336.9,602.5],[339.3,603.4],[340.1,605.4],[343.6,607.5],[343.6,609.1],[344.8,609.1],[346.8,611.1],[345.5,613.2],[341.8,611.6],[333.7,604.9],[335.9,602.6],[335.8,601.3],[331.4,597.5],[332.2,596.6],[331.5,595.6],[330.6,596.8],[328.7,594.9],[329.9,594.1],[331.1,594.5],[329.5,591.1],[327.9,591.9],[324.2,591.5],[325.1,590.3],[323.8,589.9],[323.1,585.6]],[[336.1,578.9],[339.1,575.7],[339.8,577.1],[339.1,579.4],[341.2,578.6],[340.9,577.6],[342.2,579.1],[341.4,582.1],[340.2,581.6],[339.8,580.1],[338.7,580.4],[340.4,583.8],[339.6,585.6],[337.8,583.8],[337.9,581.3],[336.1,578.9]],[[341.1,584.8],[343.1,580.7],[345,585.7],[345.2,590.1],[341.9,587.1],[341.1,584.8]],[[344.8,604.8],[347.1,603.9],[348.6,600.9],[350.4,600.8],[351.2,602.9],[352.1,602.8],[352.5,604.2],[354,604.3],[357.6,608],[356.3,610.3],[358.3,610.5],[359.8,614.3],[364.9,616.7],[367.6,614.3],[367.1,613.5],[368.6,611.8],[364,612.7],[361.5,611.7],[358.7,606.8],[354.6,603.5],[353.6,601.4],[356.1,599.2],[359.6,601.1],[361.6,600.6],[365.1,603],[366.2,606.6],[367.1,607.1],[368.8,605.3],[367.5,602.3],[372.1,603.9],[372.6,603.1],[374.1,603.2],[374.3,602.2],[375.5,602.3],[376.3,603.8],[374.9,604.1],[377.3,605.9],[376.4,607.4],[376.8,609.1],[374.3,610.9],[370.1,610.2],[368.7,611],[369.5,612.2],[370,611.3],[371.4,613.6],[372,612.7],[374.4,612.6],[378.9,613.6],[380.3,614.9],[378.6,619.8],[379.3,621.3],[378.6,621.3],[377.8,623.9],[377.2,620.3],[378.3,618.8],[377.4,619.4],[375.6,618.7],[375.5,620.1],[377.1,619.6],[375.7,621.5],[373.5,621.4],[372.3,622.5],[374.4,624.6],[375.8,623.9],[376.4,624.6],[372.3,626.6],[372.5,627.9],[374.3,628.5],[374.2,630.8],[371.2,632.9],[370.9,631.6],[372.3,631],[370.7,630.1],[371.5,626.7],[367.8,629.6],[364.9,628.2],[363.3,628.4],[363.7,629.5],[362,629.2],[360.7,631.1],[361.7,632],[359.9,632.9],[358.9,630.8],[360.3,629.8],[356.8,627.8],[359.3,626.4],[359.8,621.9],[358.9,621.4],[357.8,624.9],[355.6,625.6],[354.9,624.8],[355.7,622],[354.3,620.3],[352.9,620.3],[352.8,618.1],[350.1,615.4],[348.9,616.5],[349.4,618.6],[352.9,621.3],[349.3,624.2],[348.8,623.8],[350.4,622.3],[347.7,620],[348.2,618.5],[347.3,618.1],[347.9,617.1],[347.1,615.1],[350.2,611.9],[348.2,610.8],[348.3,608.6],[345.8,608],[344.8,604.8]],[[352.5,597.2],[359.9,596.8],[367.4,593.9],[366.3,587.8],[366.6,584.3],[367.5,581.3],[368.7,582.4],[371.8,593.1],[371.8,594.5],[369.6,595.8],[371.1,597.4],[370.1,596.7],[369.6,597.9],[371.8,598.6],[370.9,601.2],[366.8,601.2],[362.3,597.7],[352.5,597.2]],[[369.6,580.5],[369.7,577.3],[371.6,575.1],[377.4,571.2],[384.3,569.8],[391.2,571.2],[394.3,572.8],[399.3,577.8],[402,584.8],[396.5,599.5],[395.4,599.1],[394.6,600.1],[394.1,599.1],[392.3,599.4],[392.4,598.2],[391.5,599.3],[389.6,598.8],[384.4,599.8],[379.4,598.2],[378.1,597],[378.9,596.1],[378.6,594.9],[377.6,595.5],[378.3,596.3],[377.6,596.1],[377.6,596.9],[376.8,595.7],[375.4,595.9],[376.5,595.1],[374.6,595.3],[372.1,588.9],[372.8,587.1],[370.3,584.8],[369.6,580.5]],[[376.8,602.3],[389.1,600.2],[390,604.8],[387,605.5],[388.1,611.6],[387.2,611.5],[387.4,612.5],[384.1,614.4],[382.6,614.3],[382.8,612.6],[380.4,609.8],[381.7,608.9],[380,609.1],[378.3,606.4],[377.6,604],[378.6,602.1],[377.3,602.9],[376.8,602.3]]]],["Port Gellhorn",[[[245.8,364.5],[247.7,356.6],[248.9,356.9],[250.5,354.6],[250.9,355.7],[257.5,356.4],[268.1,345.8],[277,341.8],[285.1,342.1],[288.9,340.3],[294.8,341.2],[298.8,343.8],[301.8,344.5],[301.3,347.6],[299.2,351.4],[299.9,354],[296.7,354.5],[297.6,358.6],[295.6,361.6],[291.5,363.6],[291.7,362],[293.6,360.9],[293,359.4],[291.6,359.1],[290,360.7],[288.5,360.6],[288.4,361.6],[284.4,364.8],[282,363.4],[281.4,368.2],[280.5,367.6],[275.6,370.1],[267.3,368.8],[259.5,362.3],[249.3,364.3],[246,366.7],[245.8,364.5]],[[251.8,373],[254.3,373.3],[256.3,370.1],[258.6,371.2],[259.5,370.2],[259.4,371.5],[260.6,372.4],[266.8,375.6],[268.3,382.5],[265.2,384.8],[256.1,381.1],[252.6,377.3],[253.2,375.1],[251.8,373]],[[252.4,352.5],[254.4,351.8],[255.5,350.1],[261.3,348.1],[264.2,348.1],[256.9,354.4],[253.8,354.3],[252.4,352.5]],[[264.3,336],[269.4,332.7],[277.5,331.2],[278.2,332.8],[274.1,337.3],[272.3,337.4],[271.9,336.2],[264.3,336]],[[268.7,409.4],[269.4,406.6],[270.9,407.3],[272.2,406.3],[271.1,406.6],[269.7,405.3],[271.4,404.5],[271.6,401.8],[273,400.3],[279.8,397.8],[288.9,395.9],[293.4,391.9],[294.1,392.6],[296,391.8],[296.4,389.6],[298.8,386.8],[297.9,385.8],[302.3,380.1],[301.6,378.8],[302.4,378.5],[302.6,379.8],[304.9,378.4],[305.8,379.4],[305.4,376.9],[309.2,374.3],[311.4,370.1],[311.4,366.8],[313.2,366.9],[313.6,363.1],[316.6,360.6],[319.1,361.1],[323.4,359.8],[325.8,362.2],[327.2,361.5],[325.6,360.8],[325.6,358.9],[328.1,360.7],[331.9,359.8],[334,365.6],[335.8,366.4],[339.1,365.3],[341,365.7],[343.4,367.9],[339.5,374.1],[344,376],[343.9,377.4],[344.5,376.3],[347.3,378.6],[348.4,380.8],[346.9,386.3],[349.1,389.3],[352.4,389.7],[351.2,398.2],[347.3,404],[341.5,407.9],[334.5,409.3],[336,416.5],[334.6,423.4],[332.8,426.9],[337.6,430.3],[341.5,436.1],[342.6,439.5],[342.6,446.5],[341.5,449.9],[337.6,455.7],[334.9,458],[328.4,460.7],[324.9,461],[318,459.6],[311.2,454.5],[305.1,457],[301.6,457.3],[294.7,455.9],[288.9,452],[285,446.2],[283.9,442.8],[283.9,436.6],[291.2,431.6],[296.9,424.8],[300.4,418.9],[303.5,417.6],[305.9,415.1],[306.6,409.6],[301.6,407.4],[301,408.4],[299.4,407.5],[300,406.2],[303.1,406.1],[304.3,404.9],[305.3,405.4],[305.8,403],[304.8,401.4],[303.1,400.4],[301.8,401.9],[300.4,401.4],[296.9,405.3],[292.4,405.1],[290.3,406.2],[289.1,408.1],[291.1,409.1],[291.1,411.5],[284.7,417.3],[281.4,422.1],[279.1,423.2],[275.9,423.1],[274.2,421.6],[273.2,418.8],[274.1,418.1],[270.4,414.9],[271.6,415.3],[272.1,410.3],[270.8,409.3],[269.3,411.1],[268.7,409.4]],[[295.7,334],[299.9,329.9],[301.5,329.8],[303.2,328.1],[311.3,326.8],[312.1,329.8],[310.3,330.1],[310.4,331.9],[308.1,333],[307.3,335.1],[306.9,334.3],[305.3,335.6],[304.6,334.6],[303.1,335.9],[300.9,335.9],[300.3,334.4],[298.8,334.3],[299.5,332.7],[297,334.4],[296.3,334.1],[297,333.2],[295.7,334]],[[300.8,354.5],[301.7,350.4],[303.6,349.3],[303.8,352.3],[304.3,347.1],[306.2,346.3],[307.1,347],[306.4,348.8],[308.7,350.1],[305.7,356],[306.4,356.3],[301.3,360.1],[302.4,355.3],[300.8,354.5]],[[309.3,359.5],[310.8,356.6],[312.3,355.9],[317.2,358.6],[315.8,358.7],[313.9,360.6],[311.3,359.1],[309.3,359.5]],[[311.7,349],[313.3,347.8],[313.3,345.8],[315.3,345],[313.7,344.5],[314.8,344.1],[314.9,342.6],[315.8,342.8],[315.1,342.1],[320.8,337.9],[320.4,335.9],[318.3,334.3],[320.6,333.9],[322.9,332.1],[326.7,337.8],[327.9,342.8],[336.6,346.6],[341.5,351.5],[344.3,358.1],[343.7,367],[340.4,364.2],[338.8,363.9],[335.1,365.4],[334.3,362],[332.6,359.6],[333.1,358.6],[329,359.4],[325.8,357.9],[319.3,358.8],[317.3,356.6],[314.5,355.9],[312.3,353.9],[313.3,350.8],[312.1,351.3],[311.8,350.5],[312.9,350.3],[311.7,349]]]],["Ambrosia",[[[361.6,384.8],[363,377.9],[364.6,374.8],[367.2,371.8],[371.5,371.1],[374.1,367.8],[383.1,367.1],[389.6,369.8],[393,372.8],[397.4,364.9],[402.3,360],[404.3,356.5],[404.8,357.3],[408.6,357.8],[413.4,355.2],[416.3,355.6],[424.8,361.2],[425.9,359.9],[426.1,361.6],[428.8,363.1],[426.4,371.1],[427.4,374.1],[429.2,372],[427.6,371.4],[428.9,364.1],[429.6,363.3],[431.9,364.1],[430.4,367.9],[430.7,371.4],[432.4,374.1],[434.2,380.3],[435.4,379.4],[437.8,382.6],[436.4,385.6],[433.8,383.7],[432.8,384.4],[435.6,387.8],[434.6,390.9],[439.1,391.5],[436.2,389.9],[437,387.7],[442.8,389.6],[443.9,392.6],[443.4,397],[443.9,395.9],[444.3,398.2],[445.2,386.4],[452.9,385.1],[455.6,381.8],[459,385.4],[461.3,390.8],[466.5,397.7],[467.8,403.1],[463.8,404.6],[467.8,404.1],[467.6,408.1],[466.5,411.6],[463.8,412.4],[466.3,411.9],[462.7,419],[455.8,425],[456.2,432.8],[448.4,429.1],[446.9,425.8],[446.1,425.5],[447.4,429.4],[452.3,431.6],[449.6,435.9],[446.8,434.6],[443.4,434.8],[443.2,445.1],[447.4,445.3],[442,447.4],[435,447.4],[428.5,444.7],[425.7,442.1],[425.7,419.5],[431.7,398.3],[432.9,395.4],[434.3,395],[433.9,394],[435.6,391.4],[434.3,391.5],[430.8,398],[430.6,398.9],[431.4,398.1],[430.9,400.1],[429.8,400.9],[425.3,416.6],[426.1,416.6],[425.7,418.1],[424.4,418.4],[424.7,415.1],[424,414.4],[423.9,415.9],[421.4,418.3],[423.1,419.7],[424.4,418.9],[425.3,419.6],[422.8,420.9],[415.1,418.9],[414.9,419.9],[416.3,420.4],[423.3,420.9],[424.8,423],[424.8,425.1],[425.7,425.9],[424.8,426.6],[424.8,441.2],[420.8,433.2],[421.2,425.1],[414.2,425.1],[410.8,424],[407.7,422.4],[402.7,417.4],[402.3,416.7],[406.3,417.1],[408.5,418.4],[414.7,419.8],[414.5,418.3],[410.1,417.1],[408.4,415.4],[406.3,415.1],[408.1,416.8],[404.3,415.6],[405.5,414.9],[403,414.9],[400.9,413.7],[399.4,402],[400.1,397.4],[395.2,393.6],[389.6,399.8],[384.3,402.1],[379.9,397.1],[366,396.4],[363,391.7],[361.6,384.8]],[[367.1,397.7],[374.3,397.9],[378.3,399.8],[376.3,398.4],[379.5,397.8],[380.8,399.3],[380.7,400.8],[383.3,402.4],[376.1,402.5],[372.7,401.4],[367.1,397.7]],[[405.7,354.9],[410,351.3],[419.5,340.9],[422.2,338.6],[428.7,335.9],[432.2,335.6],[439.1,337],[444.9,340.9],[448.7,346.6],[447.7,345.9],[448,347.9],[447.3,345.9],[444.8,345.6],[443.6,347.6],[441,348.8],[440,348.2],[437.8,348.8],[438.6,349.3],[437.4,350.4],[439.1,351.1],[439,352.6],[432.6,345.8],[431.3,345.4],[432.9,348.4],[431.9,349.5],[432.8,350.1],[433.1,359.4],[431.8,360.6],[425.9,359.4],[415,354.4],[407.4,356.3],[407.4,355.3],[405.7,354.9]],[[436.8,385.6],[438.1,383.6],[440.1,384.8],[439.8,386.4],[441.1,385.6],[444.8,386.1],[444.6,388.1],[443.1,389.3],[440.1,386.8],[437.9,387.1],[436.8,385.6]]]],["Waning Sands",[[[468.5,375.8],[469,371.9],[471.4,369.6],[469.4,370.6],[470.5,367.7],[473,368.4],[473,369.2],[475.4,368.9],[478.9,370.4],[488.3,381.5],[492.6,389.4],[496.7,393.5],[499.8,398.5],[513.4,411.4],[513.4,412.3],[514.1,411.8],[516.1,413.9],[515.2,409.1],[516.4,408.6],[517.5,410.4],[518.6,410.3],[521.4,407.3],[519.6,404.8],[517.9,406.2],[516.4,405.9],[515.6,408.6],[510.8,408.2],[502.4,400.3],[482.2,372.3],[472.8,364.3],[479.6,359.2],[486.5,357.8],[493.4,359.2],[498.1,362.1],[502.5,361.5],[512.9,362.3],[513.7,368.9],[515.3,371.1],[517.3,379.5],[519.7,385.5],[521.3,385.5],[520.2,386.1],[522.2,392.9],[520.7,394.5],[523.1,396.5],[523.8,399.1],[527.6,399],[527.3,406.6],[522.2,407.6],[526.4,409.1],[525.9,410.3],[523.1,408.4],[522.4,411],[523.2,411.3],[521.8,412.1],[524.4,413.1],[525.6,411.8],[525.6,413.5],[522.6,414.1],[523.8,415.3],[520.1,414.3],[520,412.9],[519,414.7],[517.1,414.3],[516.2,415.3],[519.2,419.3],[517,420],[510,420],[503.5,417.3],[498.5,412.3],[495.6,403.7],[484.6,399.8],[479.6,394.8],[477.9,391.5],[473.8,388.5],[469.9,382.7],[468.5,375.8]],[[516.6,361.9],[525.2,363],[530.1,378.5],[532.6,382.6],[536.8,393.6],[536.3,395.5],[532.3,399.6],[530.1,395.3],[526.1,392.9],[525.8,389.1],[523.9,387.6],[523.9,385.3],[520.1,379.1],[517.9,369],[518.8,366.6],[517.3,366],[516.6,361.9]]]]];
@@ -5415,7 +5558,7 @@ const palette=['#ff86c5','#ffb066','#72ecce','#baabff','#90d5ff'];
 let accent=palette.includes(styleState.accent)?styleState.accent:palette[0];
 let size=[34,40,46].includes(styleState.size)?styleState.size:34;
 let appearance=['night','day','sunset','oled','game'].includes(styleState.mode)?styleState.mode:'game';
-// 6.6.0 abre una vez en Game Style (antes se guardaba Miami Sunset sin haberlo elegido).
+// 6.7.1 abre una vez en Game Style (antes se guardaba Miami Sunset sin haberlo elegido).
 // Desde entonces se respeta el estilo que la persona elija.
 try{if(!localStorage.getItem(look+'-game65')){appearance='game';localStorage.setItem(look+'-game65','1')}}catch{}
 const svg=d=>'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
@@ -5428,7 +5571,7 @@ const icons={
  sun:'<path d="M2 15h20M5 18h14M9 21h6M6 15a6 6 0 0 1 12 0M12 2v3M4 6l2 2m14-2-2 2"/>'
 };
 const catArt=['<circle cx="12" cy="12" r="8"/><path d="M7 9h10M7 12h10M7 15h10"/>','<path d="M5 8h14v13H5zM9 8V4h6v4m3-5 3-1M9 13h6"/>','<path d="M4 12h16M12 4v16"/>','<path d="M9 22v-7q-7-2-4-7l7 1c4 1 0-6 5-6q3 0 3 4l-3-1q1 10-5 10v6"/>','<path d="M3 14C3 7 9 2 12 2s9 5 9 12a9 8 0 1 1-18 0Z"/><path d="m6 13 3 2m9-2-3 2"/>','<path d="m3 12 3-7h12l3 7v6H3zM3 12h18M6 15h2m8 0h2"/>','<circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/>','<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"/>','<path d="M2 19h18L4 11v8m6-9 10-6m-6-1 6 1-1 6"/>','<path d="M2 9l5-5h10l5 5-10 12ZM2 9h20M8 9l4 12 4-12-4-5Z"/>','<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>',icons.area,'<path d="M3 11h18v9H3zM3 11V8q0-4 4-4h10q4 0 4 4v3M12 10v4"/>','<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="11" cy="12" r="4"/><path d="M18 10v4"/>','<path d="M2 11a10 9 0 0 1 20 0L12 22ZM2 11h20M12 11v11"/>','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="m12 8 3 4-3 4-3-4z"/>','<path d="M5 18 17 3l4 4L7 20l-4 1ZM15 6l4 4"/>','<path d="M2 14q2-4 5 0t5 0 5 0 5 0M2 19q2-4 5 0t5 0 5 0 5 0M12 2v8m-4-4 4 4 4-4"/>'];
-window.rosaArtwork=catArt.map(svg);
+window.rosaArtwork=catArt.map(svg);window.art65={svg,icons};
 const dock=el('nav','','glass5');dock.id='dock5';dock.setAttribute('aria-label','Secciones');document.body.append(dock);
 const brand=el('button','','glass5');brand.id='brand5';brand.innerHTML='<i>'+svg(icons.sun)+'</i><span>My Leonida<small id="mini5"></small></span>';document.body.append(brand);
 for(const [id,label] of Object.entries({guide:'Capas',menu:'Puntos',area:'Territorio',nav:'Ruta',prefs:'Ajustes'})){
@@ -5737,9 +5880,8 @@ function offerInstall62(){
  if(!mobile||standalone())return;
  try{if(localStorage.getItem(dismissed))return}catch{}
  const bar=el('aside','','offer62');bar.setAttribute('aria-label','Instalación de My Leonida');
- bar.append(el('strong','Agregar a pantalla de inicio'));
  function hide(){bar.remove();try{localStorage.setItem(dismissed,'1')}catch{}}
- btn('Ver pasos',()=>{hide();showPhone62()},bar,'primary');
+ btn('📱 Agregar a la pantalla de inicio',()=>{hide();showPhone62()},bar,'');
  const close=btn('×',hide,bar,'');close.setAttribute('aria-label','Ocultar aviso de instalación');
  document.body.append(bar);
  window.addEventListener('appinstalled',hide,{once:true});
@@ -5747,7 +5889,7 @@ function offerInstall62(){
 }
 offerInstall62();
 
-const settingsBefore=settings;settings=()=>{results.append(quality62.picker());btn('Agregar a pantalla de inicio',()=>{catalog.close();showPhone62()});btn('Apariencia · '+modes[appearance],()=>{catalog.close();showLook()});settingsBefore()};
+const settingsBefore=settings;settings=()=>{results.append(quality62.picker());btn('📱 Agregar a la pantalla de inicio del teléfono',()=>{catalog.close();showPhone62()});btn('Apariencia · '+modes[appearance],()=>{catalog.close();showLook()});settingsBefore()};
 draw5();
 })();
 
@@ -5945,7 +6087,7 @@ draw5();
    const R=clamp(s*.23,5,15);
    g.save();g.translate(X,Y);g.scale(1,Math.max(.58,ct));g.lineWidth=1.3;
    g.fillStyle='#34597ed9';g.strokeStyle='white';g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.fill();g.stroke();
-   g.fillStyle='white';g.textAlign='center';g.textBaseline='middle';g.font='bold '+R*1.45+'px system-ui';g.fillText('H',0,0);g.restore()
+   g.fillStyle='white';g.textAlign='center';g.textBaseline='middle';g.font='bold '+R*1.45+'px "Barlow Semi Condensed",system-ui';g.fillText('H',0,0);g.restore()
   }
   return list.length
  }
@@ -5992,7 +6134,7 @@ draw5();
     for(const r of rows){
      if(!r.entry){request65(r);if(!atlas61.failed(r.path))ready=false;continue}
      if(!gl.has(key65(r))){if(time())gl.warm(key65(r),()=>atlas61.color(r.entry,p),()=>atlas61.drop(r.entry));else{ready=false;waiting=true}}
-     if(s>=9&&z>=3&&relief65(r)===undefined)ready=false
+     if(s>=9&&z>=3){const data=relief65(r);if(data===undefined)ready=false;else if(data&&!gl.has('q'+key65(r))){if(time())gl.warm('q'+key65(r),()=>atlas61.roofs(r.entry,p),()=>atlas61.drop(r.entry));else{ready=false;waiting=true}}}
     }
    }
    const before=ready?null:rows65(shown65,co,si,ct,rx,ry);
@@ -6009,7 +6151,7 @@ draw5();
     const id=key65(r);
     if(gl.has(id)||time()){
      ground.push({key:id,...place,make:()=>atlas61.color(r.entry,p),after:()=>atlas61.drop(r.entry)});done=true;covered.push(r);
-     if(solid){const data=relief65(r);if(data)relief.push({key:id,id:r.path,data,...place})}
+     if(solid){const data=relief65(r),top='q'+id;if(data){if(gl.has(top)||time())relief.push({key:top,make:()=>atlas61.roofs(r.entry,p),after:()=>atlas61.drop(r.entry),id:r.path,data,...place});else waiting=true}}
     }else waiting=true
    }
    if(done)continue;
@@ -6048,7 +6190,7 @@ draw5();
  const menu=el('div','','city6');d.append(menu);
  const styleBtn=control(menu,'Game Style','Game Style',()=>{game3=!game3;schedule()});
  control(menu,'Downtown','Downtown',()=>{travelled61=true;cx=290.6;cy=322.6;s=clamp(Math.min(d.clientWidth/15,d.clientHeight/18),22,62);a=.18;tilt=.94;game3=true;schedule()});
- const padBtn=control(menu,'H','Helipuertos en azoteas',()=>{padsOn=!padsOn;schedule()});
+ const padBtn=control(menu,'H','Helipuertos y helicópteros vistos',()=>{padsOn=!padsOn;schedule()});padBtn.innerHTML='<i aria-hidden="true">🚁</i><span>Helipuertos</span>';
  const selector=el('select','');selector.setAttribute('aria-label','Calidad gráfica en 3D');
  for(const q of quality62.options)selector.add(new Option(q,q));
  selector.value=quality62.mode;menu.append(selector);
@@ -6139,11 +6281,11 @@ draw5();
   if(opts.labels){
    const occupied=[];
    g.save();g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='#1f1128e0';g.fillStyle='#fffafe';
-   for(const [name,x,y,z] of atlasNames){
+   for(const [name,x,y,z] of padsOn?[...(window.pads67||[]),...atlasNames]:atlasNames){
     if(Math.log2(s)<z-.7)continue;
     const u=x-202-cx,v=y-206-cy,X=w/2+s*(co*u-si*v),Y=h/2+s*ct*(si*u+co*v);
     if(X<pad61+24||X>w-pad61-24||Y<pad61+146||Y>h-pad61-122||(X>w-96&&Y>h-264))continue;
-    g.font=z===0?'bold 14px system-ui':'600 12px system-ui';
+    g.font=z===0?'bold 14px "Barlow Semi Condensed",system-ui':'600 12px "Barlow Semi Condensed",system-ui';
     const width=g.measureText(name).width/2+8;
     if(X<width||X>w-width||occupied.some(([l,t,r])=>Math.abs(Y-t)<37&&Math.abs(X-l)<r+width))continue;
     occupied.push([X,Y,width]);g.strokeText(name,X,Y);g.fillText(name,X,Y)

@@ -1,4 +1,4 @@
-/* My Leonida · edificios.js · revision 6.6.0
+/* My Leonida · edificios.js · revision 6.7.1
    Motor WebGL2 propio para la vista de edificios y ampliador de teselas.
    Sin dependencias remotas. Incluye earcut 2.2.4 (Mapbox, licencia ISC, ver LICENCIAS.txt).
    Si este archivo falta o WebGL2 no existe, explore.js dibuja la misma escena en Canvas 2D. */
@@ -77,12 +77,11 @@ void main(){
  vec3 S=toScreen(vec3(uRect.xy+aPos.xy*uRect.zw/256.,aPos.z*uRise));S.z+=uBias;gl_Position=toClip(S);
  vUV=(aPos.xy-aNormal*2.2)/256.;vN=aNormal;}`,
  head+crisp+`
-in vec2 vUV,vN;uniform sampler2D uMap,uMask;uniform vec4 uCam;uniform float uMode,uCrisp;uniform vec3 uEdge;out vec4 o;
+in vec2 vUV,vN;uniform sampler2D uMap;uniform vec4 uCam;uniform float uMode,uCrisp;uniform vec3 uEdge;out vec4 o;
 void main(){
  if(uMode>1.5){o=vec4(uEdge,.55);return;}
  if(uMode>.5){
-  // Techo: la máscara recorta la misma tesela y la pared cierra el volumen.
-  float f=texture(uMask,vUV).r,a=clamp((f-.5)/max(fwidth(f),.0001)+.5,0.,1.);if(a<.04)discard;
+  float a=1.;
   vec2 fx=dFdx(vUV)*256.,fy=dFdy(vUV)*256.;float e=max(length(fx),length(fy));
   vec3 c=texture(uMap,vUV).rgb;if(uCrisp>0.&&e<.95)c=mix(crisp(uMap,vUV,e),c,smoothstep(.75,.95,e));
   o=vec4(c,a);return;
@@ -156,7 +155,7 @@ function create(canvas,{force=false,onchange=()=>{}}={}){
  const gl=context(canvas,force);
  if(!gl)return null;
  let P,quad,scene=null,shapes=null,padTex=null,lost=false,tick=0,bytes=0,samples=0,aniso=null,failed=false;
- const textures=new Map(),reliefs=new Map(),meshes=[],LIMIT=62e6;
+ const textures=new Map(),reliefs=new Map(),meshes=[],LIMIT=84e6;
  let source={models:[],shapes:[]};
  const stats={draws:0,triangles:0,textures:0,bytes:0,frame:0};
  function vao(attrs,index){
@@ -168,7 +167,7 @@ function create(canvas,{force=false,onchange=()=>{}}={}){
   if(index){const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);bufs.push(b)}
   gl.bindVertexArray(null);return {a,bufs}
  }
- function free(o){if(!o)return;gl.deleteVertexArray(o.a);o.bufs.forEach(b=>gl.deleteBuffer(b));if(o.mask)gl.deleteTexture(o.mask)}
+ function free(o){if(!o)return;gl.deleteVertexArray(o.a);o.bufs.forEach(b=>gl.deleteBuffer(b));}
  function setup(){
   P={};for(const k of Object.keys(src))P[k]=build(gl,k);
   quad=vao([[0,new Float32Array([0,0,1,0,0,1,1,1]),2]]);
@@ -241,9 +240,7 @@ function create(canvas,{force=false,onchange=()=>{}}={}){
    // Posición y normal comparten un solo búfer intercalado.
    e=vao([[0,data.verts,3,20,0],[1,'same',2,20,12]],data.index);
    e.count=data.index.length;e.lines={...vao([[0,e.bufs[0],3,20,0],[1,e.bufs[0],2,20,12]],data.rim),count:data.rim.length};
-   e.mask=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,e.mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,256,256,0,gl.RED,gl.UNSIGNED_BYTE,data.field);
-   for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+   e.roof=data.roofCount;
    reliefs.set(key,e)
   }
   e.used=tick;return e
@@ -298,21 +295,19 @@ function create(canvas,{force=false,onchange=()=>{}}={}){
   }
   // 3. Relieve cerrado de los techos dibujados en las teselas.
   if(f.relief.length){
-   u=use('relief');gl.uniform1i(u.uMap,0);gl.uniform1i(u.uMask,1);gl.uniform1f(u.uRise,f.rise);gl.uniform1f(u.uBias,0);gl.uniform1f(u.uCrisp,f.crisp?1:0);gl.uniform3fv(u.uEdge,rgb(f.edge));
+   u=use('relief');gl.uniform1i(u.uMap,0);gl.uniform1f(u.uRise,f.rise);gl.uniform1f(u.uBias,0);gl.uniform1f(u.uCrisp,f.crisp?1:0);gl.uniform3fv(u.uEdge,rgb(f.edge));
    const items=[];
-   for(const r of f.relief){const t=textures.get(r.key);if(!t)continue;t.used=tick;items.push([r,t,relief(r.id,r.data)])}
+   for(const r of f.relief){const t=texture(r.key,r.make,r.after);if(!t)continue;items.push([r,t,relief(r.id,r.data)])}
    for(const pass of [0,1,2]){
     if(pass===2&&!f.lines)break;
     gl.uniform1f(u.uMode,pass);
-    if(pass===1&&samples>1)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     if(pass===2){blend(true);gl.uniform1f(u.uBias,1)}
     for(const [r,t,e] of items){
-     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,e.mask);
+     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t.t);
      gl.uniform4f(u.uRect,r.x,r.y,r.w,r.h);
      if(pass===2){gl.bindVertexArray(e.lines.a);elements(gl.LINES,e.lines.count,gl.UNSIGNED_INT)}
-     else{gl.bindVertexArray(e.a);if(pass===0)elements(gl.TRIANGLES,e.count-6,gl.UNSIGNED_INT,24);else elements(gl.TRIANGLES,6,gl.UNSIGNED_INT,0)}
+     else{gl.bindVertexArray(e.a);if(pass===0)elements(gl.TRIANGLES,e.count-e.roof,gl.UNSIGNED_INT,4*e.roof);else elements(gl.TRIANGLES,e.roof,gl.UNSIGNED_INT,0)}
     }
-    if(pass===1)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
    }
    blend(false)
   }
@@ -388,5 +383,5 @@ function scaler({force=false}={}){
   }catch(e){lost=true;console.warn('Ampliador: '+e.message);return false}
  }
 }
-return {revision:'6.6.0',create,scaler,creases}
+return {revision:'6.7.1',create,scaler,creases}
 })();

@@ -1,4 +1,4 @@
-/* My Leonida · catalogo-datos.js · revision 6.6.0
+/* My Leonida · catalogo-datos.js · revision 6.7.1
    Índice del catálogo. Lo genera qa/base_datos.py; las fichas están en datos/ y se piden al abrirlas.
    Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0. Selección, traducción y agrupación adaptadas. */
 const catalogoDatos={
@@ -7,7 +7,7 @@ const catalogoDatos={
   {
    "id": "A",
    "archivo": "datos/a-vehiculos.json",
-   "hash": "697cc22cdcef",
+   "hash": "de068279caf0",
    "nombre": "Vehículos",
    "icono": "🚘",
    "nota": "Modelos base y variantes Standout. Algunos puntos son avistamientos, no apariciones fijas.",
@@ -25,7 +25,7 @@ const catalogoDatos={
   {
    "id": "B",
    "archivo": "datos/b-armas.json",
-   "hash": "6cb9726c4e95",
+   "hash": "a9e24e87a110",
    "nombre": "Armas y accesorios",
    "icono": "🎯",
    "nota": "Armas, variantes únicas y combinaciones de accesorios. No hay un total universal de accesorios.",
@@ -144,8 +144,8 @@ const catalogoDatos={
    "id": "I",
    "archivo": "datos/i-interiores.json",
    "hash": "e228ced882aa",
-   "nombre": "Interiores y entradas",
-   "icono": "🚪",
+   "nombre": "Interiores",
+   "icono": "💰",
    "nota": "Hallazgos y accesos descritos por la comunidad. Una entrada sin punto solo tiene indicaciones.",
    "fichas": 306,
    "piezas": 306,
@@ -154,6 +154,22 @@ const catalogoDatos={
    "tipos": {
     "entrada": 9,
     "interior": 297
+   }
+  },
+  {
+   "id": "K",
+   "archivo": "datos/k-guaridas.json",
+   "hash": "373be15367ff",
+   "nombre": "Guaridas y bases",
+   "icono": "🏴",
+   "nota": "39 operaciones ilegales, una de la edición Ultimate y la base militar, con sus objetos clave. Los códigos vienen de la comunidad.",
+   "fichas": 41,
+   "piezas": 41,
+   "conPunto": 39,
+   "sinCapitulo": 40,
+   "tipos": {
+    "base": 1,
+    "guarida": 40
    }
   },
   {
@@ -313,7 +329,8 @@ const catalogoDatos={
    "J"
   ],
   "safe": [
-   "I"
+   "I",
+   "K"
   ],
   "shipwreck": [
    "G"
@@ -323,7 +340,8 @@ const catalogoDatos={
    "J"
   ],
   "standout-vehicle": [
-   "A"
+   "A",
+   "K"
   ],
   "stunt-jump": [
    "G"
@@ -347,13 +365,15 @@ const catalogoDatos={
    "G"
   ],
   "unique-weapon": [
-   "B"
+   "B",
+   "K"
   ],
   "vehicle-mod-shop": [
    "D"
   ],
   "vehicle-spawn": [
-   "A"
+   "A",
+   "K"
   ],
   "waink-curiosity": [
    "G",
@@ -369,7 +389,8 @@ const catalogoDatos={
    "G"
   ],
   "weapon-spawn": [
-   "B"
+   "B",
+   "K"
   ],
   "yellow-loot-box": [
    "I"

@@ -24,7 +24,7 @@ Apariencia → Intensidad del azul tiene Original, Realzado (inicial) y Fuerte. 
 
 ## Catálogo
 
-Capas → Catálogo tiene 5.982 fichas en diez categorías. `catalogo-datos.js` es el índice y `datos/` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
+El botón Catálogo de la barra abre 6.023 fichas en once categorías. «Guaridas y bases» sale de `qa/operaciones.py`; el resto, de la investigación. `catalogo-datos.js` es el índice y `datos/` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
 
 El avance y los favoritos usan el guardado de siempre: entran en Exportar, Restaurar y Supabase con el prefijo `cat:`. Si una ficha equivale a un marcador del mapa, ambos comparten estado. Las cartas repetidas cuentan una vez.
 

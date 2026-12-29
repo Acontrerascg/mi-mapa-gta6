@@ -1,4 +1,4 @@
-/* My Leonida · extras.js · revision 6.6.0
+/* My Leonida · extras.js · revision 6.7.1
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
@@ -60,7 +60,12 @@ const layersBefore65=renderLayers;renderLayers=()=>{
  box.append(info65,el('h3','Completados'));count();
  options65(box,'Qué mostrar',[['all','Todos'],['pending','Pendientes'],['done','Completados']],opts.onlyDone?'done':opts.pending?'pending':'all',v=>{opts.pending=v==='pending';opts.onlyDone=v==='done';applyFilters()});
  box.append(el('h3','Aspecto al completar'));
- options65(box,'Aspecto de los completados',[['check','Con ✓'],['gray','En gris']],opts.doneLook==='gray'?'gray':'check',v=>{opts.doneLook=v;applyFilters()});
+ // Cada opción enseña un marcador pendiente y el mismo ya completado.
+ const looks=el('div','','looks67');looks.setAttribute('role','group');looks.setAttribute('aria-label','Aspecto de los completados');box.append(looks);
+ for(const [id,name] of [['check','Con ✓'],['gray','En gris']]){
+  const b=btn('',()=>{opts.doneLook=id;applyFilters();for(const c of looks.children)c.setAttribute('aria-pressed',c===b)},looks,''),s=el('span','');s.setAttribute('aria-hidden','true');
+  s.append(el('i','💎','tag glow65'),el('em','→'),el('i','✓','tag glow65 '+(id==='gray'?'gray67':'done')));b.append(s,name);b.setAttribute('aria-pressed',(opts.doneLook==='gray'?'gray':'check')===id)
+ }
  // El interruptor antiguo queda cubierto por «Completados».
  for(const l of results.querySelectorAll(':scope>.switch'))if(l.textContent.startsWith('Ocultar encontrados'))l.remove();
  results.prepend(box)
@@ -146,6 +151,12 @@ showTrip=()=>{
  plan.append(el('p','El orden usa la distancia por vías comunitarias. No conoce sentidos, tráfico ni pasos elevados.'))
 };
 $('nav').onclick=showTrip;
+// routes.js escribe texto plano en el botón y borraba su icono: se vuelve a componer.
+const keepBefore65=keepTrip;keepTrip=()=>{
+ keepBefore65();const b=$('nav');b.innerHTML=art65.svg(art65.icons.nav)+'<span>Ruta</span>';
+ if(stops.length)b.append(el('span',stops.length,'badge67'));b.setAttribute('aria-label','Ruta'+(stops.length?', '+stops.length+' paradas':''))
+};
+keepTrip();
 
 // --------------------------------------------------------- compartir ---
 async function compartir65(data,title){
@@ -212,4 +223,30 @@ const cloudBefore65=cloudSettings;cloudSettings=parent=>{
   if(created){openCatalog('settings');synchronize()}
  },box,'primary');box.append(state65)
 };
+// ----------------------------------------------------------- emblema ---
+// Dibujo original de My Leonida. Se ve con el mapa quieto y se aparta al moverlo.
+const seal67=(()=>{
+ const store=key+'-emblema';let on=true,timer;try{on=localStorage.getItem(store)!=='0'}catch{}
+ const rays=[...Array(9)].map((_,i)=>{const a=Math.PI*(1+i/8),c=Math.cos(a),s=Math.sin(a);return 'M'+(60+27*c).toFixed(1)+' '+(66+27*s).toFixed(1)+'L'+(60+37*c).toFixed(1)+' '+(66+37*s).toFixed(1)}).join('');
+ const box=el('div','');box.id='seal67';box.setAttribute('aria-hidden','true');
+ box.innerHTML='<svg viewBox="0 0 120 120" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M60 5 108 26v40c0 26-22 41-48 49C34 107 12 92 12 66V26Z"/><path d="'+rays+'"/><path fill="#fff" stroke="none" d="M39 66a21 21 0 0 1 42 0z"/><path d="M26 74q8.500-6 17 0t17 0 17 0 17 0M32 84q7-5 14 0t14 0 14 0 14 0M43 94q5.500-4 11 0t11 0 11 0"/></svg><b>MY LEONIDA</b><small>MAPA DE FANS</small>';
+ document.body.append(box);
+ const show=()=>{clearTimeout(timer);timer=setTimeout(()=>box.classList.add('on'),450)},hide=()=>{clearTimeout(timer);box.classList.remove('on')};
+ map.on('movestart zoomstart dragstart',hide);map.on('moveend zoomend dragend',show);$('map').addEventListener('pointerdown',hide,{passive:true});for(const e of ['pointerup','pointercancel'])window.addEventListener(e,show,{passive:true});
+ function set(v){on=v;box.hidden=!v;try{localStorage.setItem(store,v?'1':'0')}catch{}}
+ // En teléfono va junto a «My Leonida»: más cerca de la marca que del buscador, sin tocar ninguno.
+ const place=()=>{const b=$('brand5').getBoundingClientRect(),q=$('lookup').getBoundingClientRect();if(!b.width||!q.width)return;const gap=q.left-b.right,w=Math.min(30,Math.max(18,gap-16));box.style.setProperty('--w67',w+'px');box.style.setProperty('--x67',b.right+Math.max(8,Math.min(20,(gap-w)*.35))+'px');box.style.setProperty('--y67',b.top+b.height/2+'px')};
+ new ResizeObserver(place).observe($('brand5'));addEventListener('resize',place);document.fonts?.ready.then(place);place();
+ box.hidden=!on;show();return {get on(){return on},set}
+})();
+const settings67=settings;settings=()=>{
+ settings67();const l=el('label','','switch'),i=el('input','');i.type='checkbox';i.checked=seal67.on;i.onchange=()=>seal67.set(i.checked);l.append(i,el('span','Emblema sobre el mapa'));
+ const at=[...results.children].find(e=>e.textContent.startsWith('Apariencia'));if(at)at.after(l);else results.append(l)
+};
+// ------------------------------------------------- ocultar la interfaz ---
+const eye67='<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+function clean67(on){document.body.classList.toggle('clean67',on);back67.hidden=!on;(on?back67:hide67).focus({preventScroll:true});if(on)message('Toca el ojo para volver a mostrar la interfaz')}
+const hide67=el('button','');hide67.id='hide67';hide67.innerHTML=art65.svg(eye67+'<path d="M4 20 20 4"/>');hide67.setAttribute('aria-label','Ocultar interfaz');hide67.title='Ocultar interfaz';hide67.onclick=()=>clean67(true);$('zoom').append(hide67);
+const back67=el('button','');back67.id='show67';back67.hidden=true;back67.innerHTML=art65.svg(eye67);back67.setAttribute('aria-label','Mostrar interfaz');back67.title='Mostrar interfaz';back67.onclick=()=>clean67(false);document.body.append(back67);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!back67.hidden&&!document.querySelector('dialog[open]'))clean67(false)});
 refresh();openLink65();
