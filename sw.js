@@ -1,4 +1,4 @@
-const prefix='puntos-'+self.registration.scope+'-',revision='5.1.3',version=prefix+revision;
+const prefix='puntos-'+self.registration.scope+'-',revision='5.1.4',version=prefix+revision;
 const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./explore.js','./routes.js','./cloud.js','./rosa.css'];
 const urls=files.map(f=>new URL(f,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
