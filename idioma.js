@@ -6,7 +6,7 @@ const en7=(()=>{
  const store=key+'-idioma',lang=(()=>{try{return localStorage.getItem(store)==='en'?'en':'es'}catch{return 'es'}})();
  const api={lang,ready:false,tr:s=>s,set(v){if(v===lang)return;try{localStorage.setItem(store,v)}catch{}location.reload()}};
  const before=settings;settings=()=>{
-  before();const box=el('section','','lang7');box.append(el('h3','Idioma · Language'));options65(box,'Idioma',[['es','Español'],['en','English']],lang,api.set);results.prepend(box)
+  before();const box=el('section','','lang7');box.append(el('h3','Idioma · Language'));options65(box,'Idioma',[['es','Español'],['en','English']],lang,api.set);results.prepend(el('p','Versión '+version65.replace(/\.0$/,''),'version7'),box)
  };
  if(lang!=='en')return api;
  document.documentElement.lang='en';
@@ -47,7 +47,7 @@ const en7=(()=>{
   const w=document.createTreeWalker(root,5);for(let n=root;n;n=w.nextNode())n.nodeType===3?text(n):attr(n)
  }
  for(const k of ['alert','confirm','prompt']){const f=window[k].bind(window);window[k]=(m,...a)=>f(api.tr(String(m)),...a)}
- fetch('datos-idioma-en.json?h=2e0f0192e678').then(r=>{if(!r.ok)throw Error();return r.json()}).then(o=>{
+ fetch('datos-idioma-en.json?h=ed954efe5b73').then(r=>{if(!r.ok)throw Error();return r.json()}).then(o=>{
   dict=o.d;rules=o.r.map(([a,b])=>[RegExp('^'+a+'$','su'),b]);api.ready=true;cache.clear();missing.clear();walk(document.body);
   new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')text(m.target);else if(m.type==='attributes')attr(m.target);else for(const n of m.addedNodes)walk(n)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs})
  }).catch(()=>message('English could not be loaded. Check your connection.'));

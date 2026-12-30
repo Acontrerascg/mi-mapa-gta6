@@ -1,5 +1,8 @@
 My Leonida · Licenses and credits · 7.1.0
 
+Copyright © 2026 Angel Contreras. Original My Leonida contributions. Third-party components
+and content remain subject to their respective licenses.
+
 1. 3D engine (edificios.js) and changes in this version
    Original project code. Native WebGL2, without Three.js or other remote libraries.
 

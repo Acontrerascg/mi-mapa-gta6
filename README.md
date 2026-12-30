@@ -14,7 +14,7 @@ Selecciona las paradas en las fichas. Pulsa Ruta, sitúa el origen y ordena hast
 
 ## Vista 3D y calidad
 
-`edificios.js` contiene el motor WebGL2 y dibuja suelo, relieve, modelos y helipuertos con la misma cámara ortográfica de siempre. `explore.js` conserva la cámara, los gestos, las etiquetas y un respaldo completo en Canvas 2D con las mismas mallas. Se usa solo si no hay WebGL2, si el navegador avisa de un rendimiento muy bajo o si se activa Apariencia → 3D sin aceleración gráfica. Para probar, `?motor=gpu` o `?motor=canvas` fuerzan uno en esa visita.
+`mallas.js` guarda las mallas de los modelos 3D y se descarga aparte, para que el mapa abra antes. `edificios.js` contiene el motor WebGL2 y dibuja suelo, relieve, modelos y helipuertos con la misma cámara ortográfica de siempre. `explore.js` conserva la cámara, los gestos, las etiquetas y un respaldo completo en Canvas 2D con las mismas mallas. Se usa solo si no hay WebGL2, si el navegador avisa de un rendimiento muy bajo o si se activa Apariencia → 3D sin aceleración gráfica. Para probar, `?motor=gpu` o `?motor=canvas` fuerzan uno en esa visita.
 
 Low, Mid y High se guardan por dispositivo. Mid es el nivel inicial. Las teselas de origen llegan a 64 píxeles por unidad del mapa. Al acercar más, High define mejor los bordes, pero no añade detalle que la imagen no tiene.
 

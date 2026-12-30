@@ -552,3 +552,14 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 }
 refresh();openLink65();
 bienvenida7();
+// --------------------------------------- créditos del mapa, 2D y 3D ---
+// Completos los primeros 30 segundos; después quedan en una línea pequeña que los vuelve a abrir.
+function creditoMapa7(padre){
+ const p=el('p','','mapa7'),b=btn('ⓘ GTADB · Open GTA 6 Map',()=>abrir(true),p,''),s=el('span','');let reloj=0;
+ p.lang='en';p.translate=false;b.setAttribute('aria-label','Show map data credits');b.setAttribute('aria-expanded','false');s.setAttribute('aria-label','Map data credits');
+ [['GTADB.ORG','https://github.com/rolux/gtadb.org'],['Open GTA 6 Map','https://github.com/fbritoferreira/gta6'],['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']].forEach(([n,u],i)=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener noreferrer';if(i)s.append(' · ');s.append(a)});p.append(s);
+ function abrir(on){clearTimeout(reloj);p.classList.toggle('breve',!on);b.setAttribute('aria-expanded',on);s.inert=!on;b.inert=on;if(on)reloj=setTimeout(()=>abrir(false),30000)}
+ padre.append(p);return abrir
+}
+creditoMapa7(document.body)(true);
+if(window.vista7){const abrir3=creditoMapa7(vista7.d);let visto=false;new MutationObserver(()=>{if(vista7.d.open&&!visto){visto=true;abrir3(true)}}).observe(vista7.d,{attributes:true,attributeFilter:['open']})}

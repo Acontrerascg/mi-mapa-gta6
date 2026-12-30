@@ -1,8 +1,8 @@
 // My Leonida · service worker 7.1.0
 const prefix='puntos-'+self.registration.scope+'-',revision='7.1.0',version=prefix+revision,datos=prefix+'datos';
 // Entrega de la 7.1.0. Cambiar esta línea hace que se descargue de nuevo todo.
-const entrega='22';
-const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./idioma.js','./rosa.css','./LICENCIAS.txt','./fuente-barlow-400.woff2','./fuente-barlow-600.woff2','./fuente-barlow-semi-condensed-500.woff2','./fuente-barlow-semi-condensed-600.woff2','./fuente-barlow-condensed-600.woff2','./fuente-barlow-condensed-700.woff2','./fuente-outfit-600.woff2'];
+const entrega='23';
+const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./mallas.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./idioma.js','./rosa.css','./LICENCIAS.txt','./fuente-barlow-400.woff2','./fuente-barlow-600.woff2','./fuente-barlow-semi-condensed-500.woff2','./fuente-barlow-semi-condensed-600.woff2','./fuente-barlow-condensed-600.woff2','./fuente-barlow-condensed-700.woff2','./fuente-outfit-600.woff2'];
 const urls=files.map(f=>new URL(f,self.registration.scope).href);
 // Texto que solo tiene la versión correcta de cada archivo. Si un intermediario entrega
 // uno anterior, la instalación entera se cancela y sigue activa la versión previa.
@@ -10,6 +10,7 @@ const marks={
  './':['My Leonida','explore.js?v='+revision,'edificios.js?v='+revision],
  './index.html':['My Leonida','explore.js?v='+revision,'edificios.js?v='+revision],
  './explore.js':['My Leonida','const bridgeBounds63=',"const version65='"+revision+"'"],
+ './mallas.js':['window.meshData=','revision '+revision],
  './edificios.js':["revision:'"+revision+"'"],
  './entradas.js':['const entradasVerificadas=','revision '+revision],
  './catalogo-datos.js':['const catalogoDatos=','revision '+revision],

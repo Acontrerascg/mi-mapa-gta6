@@ -565,6 +565,13 @@ function creditoFotos(p,rows){
  p.hidden=!de.length;p.replaceChildren('Image credits: ');
  de.forEach(([n,u],i)=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener noreferrer';if(i)p.append(' · ');p.append(a)})
 }
+// El pie de la foto grande enlaza a su fuente original.
+const deMapa=/^https:\/\/(gta6\.fbritoferreira\.com|raw\.githubusercontent\.com\/fbritoferreira\/gta6)\//;
+function firmar(pie,url,texto){
+ const mapa=deMapa.test(url),ayuda=url.startsWith(GH);texto||=mapa?'Open GTA 6 Map · captura comunitaria':ayuda?'GTA6Help · imagen del juego':'';
+ if(!mapa&&!ayuda){pie.textContent=texto;return}
+ const a=el('a',texto);a.href=mapa?'https://github.com/fbritoferreira/gta6':GH.replace('images/','');a.target='_blank';a.rel='noopener noreferrer';pie.replaceChildren(a)
+}
 function media(f,hero){
  const m=el('div','','media67 t-'+f.tipo+(hero?' hero':'')),i=el('i',isHeli(f)?'🚁':tipos[f.tipo][1]),lista=imagenes(f,hero),pie=hero&&el('small','');i.setAttribute('aria-hidden','true');m.append(i);
  // Si una imagen no carga, prueba la siguiente; al final queda el icono.
@@ -574,7 +581,7 @@ function media(f,hero){
   const g=new Image();g.alt=f.nombre;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>{g.remove();m.classList.remove('chica');poner()};
   // Muchas capturas miden 320 × 180: en pantallas anchas se enseñan cerca de su tamaño en vez de estirarse.
   if(hero&&!q[2])g.onload=()=>{const ajustar=()=>m.classList.toggle('chica',m.clientWidth>g.naturalWidth*1.45);m.style.setProperty('--ancho',Math.round(g.naturalWidth*1.4)+'px');m.style.setProperty('--foto','url("'+g.src+'")');ajustar();new ResizeObserver((_,o)=>m.isConnected?ajustar():o.disconnect()).observe(m)};
-  g.src=q[0];i.after(g);if(pie)pie.textContent=q[1]
+  g.src=q[0];i.after(g);if(pie)firmar(pie,q[0],q[1])
  };
  if(pie)m.append(pie);poner();
  if(done(f))m.append(el('b','✓'));if(starred(f))m.append(el('b','★','star'));if(ultimate(f)&&!masked(f))m.append(el('u','ULTIMATE'));return m
@@ -665,7 +672,9 @@ function show(f,from){
  const src=el('details','','family6');src.append(el('summary','Fuentes · '+f.fuentes.length));d.append(src);
  src.append(el('p',{confirmado:'Respaldo oficial o dos fuentes independientes sobre el dato principal.',probable:'Una fuente útil o respaldo parcial. No certifica cada detalle.','sin-confirmar':'Dato dudoso o con poco contexto.'}[f.confianza]));
  for(const s of f.fuentes){const p=el('p',''),a=el('a',s.nombre+(s.oficial?' (oficial)':''));a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);src.append(p)}
- d.append(credit())
+ d.append(credit());
+ // Las fotos pequeñas de puntos y objetos no llevan pie: una sola línea al final, como en las secciones.
+ if(f.objetos||f.ruta){const p=el('p','','credit66 fotos7');p.lang='en';creditoFotos(p,[f]);d.append(p)}
 }
 function manage(box){
  const p=el('p','Cada categoría se guarda al abrirla. Guarda todo si vas a estar sin conexión.');p.setAttribute('role','status');box.append(p);
@@ -707,7 +716,8 @@ function showPins(rows,name){
 }
 // Una misión con varios puntos se dibuja con números; el que toca, más grande. Los que se pisan se juntan: «8·10».
 const solo=()=>pins?.length===1&&!!pins[0].ruta,etiqueta=a=>a.length<3?a.join('·'):a[0]+'+';
-function drawRuta(f){
+const puestosGuia=new Map();
+function drawRuta(f,quiere){
  const sig=siguiente(f),grupos=[];
  f.ruta.forEach((p,i)=>{
   if(p.x==null)return;const at=[206-p.y,p.x-202],q=map.latLngToContainerPoint(at),g=grupos.find(g=>g.q.distanceTo(q)<32),e={p,i,at};
@@ -715,20 +725,23 @@ function drawRuta(f){
  });
  for(const {at,items} of grupos){
   const ok=items.every(e=>pasoHecho(f,e.p)),s=items.some(e=>e.p===sig),name=items.map(e=>e.i+1+' · '+e.p.n).join(' / '),z=s?48:38;
-  const m=L.marker(at,{title:name,bubblingMouseEvents:false,zIndexOffset:s?900:ok?0:400,icon:L.divIcon({className:'tag paso7'+(ok?' hecho7':'')+(s?' sig7':''),iconSize:[z,z],html:etiqueta((ok?items:items.filter(e=>!pasoHecho(f,e.p))).map(e=>e.i+1))+(ok?'<b class="ok7">✓</b>':'')})}).addTo(pinLayer);
-  m.getElement()?.setAttribute('aria-label',name+(ok?' · hecho':s?' · siguiente':''));
-  m.on('click',()=>{if(items.length>1&&map.getZoom()<6)map.fitBounds(items.map(e=>e.at),{padding:[70,70],maxZoom:Math.max(6,map.getZoom()+1),animate:false});else abrirPaso(f,items[0].i)})
+  quiere.set(['r',at,name,ok,s,items.map(e=>pasoHecho(f,e.p))].join('|'),[()=>{const m=L.marker(at,{title:name,bubblingMouseEvents:false,zIndexOffset:s?900:ok?0:400,icon:L.divIcon({className:'tag paso7'+(ok?' hecho7':'')+(s?' sig7':''),iconSize:[z,z],html:etiqueta((ok?items:items.filter(e=>!pasoHecho(f,e.p))).map(e=>e.i+1))+(ok?'<b class="ok7">✓</b>':'')})}).addTo(pinLayer);
+  m.getElement()?.setAttribute('aria-label',name+(ok?' · hecho':s?' · siguiente':''));return m},
+  ()=>{if(items.length>1&&map.getZoom()<6)map.fitBounds(items.map(e=>e.at),{padding:[70,70],maxZoom:Math.max(6,map.getZoom()+1),animate:false});else abrirPaso(f,items[0].i)}])
  }
 }
 function drawPins(){
- pinLayer.clearLayers();chip.hidden=!pins;const list=pins||active;if(!list.length)return;
- if(solo())return drawRuta(pins[0]);
- const area=map.getBounds().pad(.12),cell=48,grid=new Map(),groups=[];
+ chip.hidden=!pins;const quiere=new Map();juntar(quiere);renovar7(pinLayer,puestosGuia,quiere)
+}
+function juntar(quiere){
+ const list=pins||active;if(!list.length)return;
+ if(solo())return drawRuta(pins[0],quiere);
+ const area=map.getBounds().pad(.12),S=area.getSouth(),N=area.getNorth(),O=area.getWest(),E=area.getEast(),cell=48,grid=new Map(),groups=[];
  for(const f of list){
   if(!seen(f))continue;const ok=done(f);
   if(list.length>1&&(ok&&opts.pending||!ok&&opts.onlyDone))continue;
   for(const u of f.ubicaciones){
-   const at=[206-u.y,u.x-202];if(!area.contains(at)||!pins&&!inZone65({x:u.x,y:u.y}))continue;
+   const at=[206-u.y,u.x-202];if(at[0]<S||at[0]>N||at[1]<O||at[1]>E||!pins&&!inZone65({x:u.x,y:u.y}))continue;
    const p=map.latLngToContainerPoint(at),x=Math.floor(p.x/cell),y=Math.floor(p.y/cell);let g;
    for(let i=x-1;i<=x+1&&!g;i++)for(let j=y-1;j<=y+1&&!g;j++)g=grid.get(i+','+j)?.find(q=>q.p.distanceTo(p)<cell);
    if(g){g.items.push({f,u,ok});continue}
@@ -737,15 +750,15 @@ function drawPins(){
  }
  for(const {at,items} of groups){
   const rows=[...new Set(items.map(i=>i.f))],one=rows.length===1,{f,ok}=items[0],name=one?title(f):rows.length+' fichas';
-  const m=L.marker(at,{title:name,bubblingMouseEvents:false,icon:L.divIcon({className:'tag glow65'+(one&&ok?' hecho7':'')+(one?'':' group'),iconSize:[38,38],html:one?tipos[f.tipo][1]+(ok?'<b class="ok7">✓</b>':''):'+'+rows.length})}).addTo(pinLayer);
-  m.getElement()?.setAttribute('aria-label',name+(one&&ok?' · hecho':''));
-  m.on('click',()=>{
+  quiere.set(['f',at,name,f.id,rows.length,ok].join('|'),[()=>{const m=L.marker(at,{title:name,bubblingMouseEvents:false,icon:L.divIcon({className:'tag glow65'+(one&&ok?' hecho7':'')+(one?'':' group'),iconSize:[38,38],html:one?tipos[f.tipo][1]+(ok?'<b class="ok7">✓</b>':''):'+'+rows.length})}).addTo(pinLayer);
+  m.getElement()?.setAttribute('aria-label',name+(one&&ok?' · hecho':''));return m},
+  ()=>{
    if(one){view=null;show(f);return}
    const spread=items.some(i=>i.u.x!==items[0].u.x||i.u.y!==items[0].u.y);
    if(spread&&map.getZoom()<6){map.fitBounds(items.map(i=>[206-i.u.y,i.u.x-202]),{padding:[70,70],maxZoom:Math.max(6,map.getZoom()+1),animate:false});return}
    top(zoneName(items[0].u)||'En este lugar');const box=el('div','','list65');d.append(box);let n=0;
    const add=()=>{for(const r of rows.slice(n,n+50)){const b=btn('',()=>{view=null;show(r)},box);b.append(el('i',done(r)?'✓':tipos[r.tipo][1]),el('span',title(r)),el('small',masked(r)?'':r.clase||tipos[r.tipo][0]))}n+=50;if(n<rows.length){const b=btn('Ver más · '+(rows.length-n),()=>{b.remove();add()},box)}};add()
-  })
+  }])
  }
 }
 map.on('moveend',drawPins);const refreshBefore=refresh;refresh=()=>{refreshBefore();drawPins()};
