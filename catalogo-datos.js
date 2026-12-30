@@ -92,31 +92,16 @@ const catalogoDatos={
   {
    "id": "M",
    "archivo": "datos-m-misiones-escondidas.json",
-   "hash": "605e4586cb7d",
+   "hash": "f8503602db03",
    "nombre": "Misiones escondidas",
    "icono": "🗝️",
    "nota": "Tienen inicio, pasos y final, y el juego no las marca. No son encuentros aleatorios.",
-   "fichas": 15,
-   "piezas": 15,
-   "conPunto": 14,
+   "fichas": 16,
+   "piezas": 16,
+   "conPunto": 15,
    "sinCapitulo": 7,
    "tipos": {
-    "mision": 15
-   }
-  },
-  {
-   "id": "W",
-   "archivo": "datos-w-wyman.json",
-   "hash": "0fe07d752288",
-   "nombre": "Piezas de Wyman",
-   "icono": "🔩",
-   "nota": "Las 15 piezas de sus cuatro coches clásicos. Solo con la Ultimate Edition.",
-   "fichas": 15,
-   "piezas": 15,
-   "conPunto": 15,
-   "sinCapitulo": 0,
-   "tipos": {
-    "pieza": 15
+    "mision": 16
    }
   },
   {
@@ -137,16 +122,16 @@ const catalogoDatos={
   {
    "id": "F",
    "archivo": "datos-f-secretos.json",
-   "hash": "4777cf55af6c",
+   "hash": "420d174f9ec1",
    "nombre": "Easter eggs y misterios",
    "icono": "👽",
    "nota": "Un lugar ligado a un misterio puede ser solo una pista.",
-   "fichas": 340,
-   "piezas": 340,
-   "conPunto": 332,
-   "sinCapitulo": 340,
+   "fichas": 325,
+   "piezas": 325,
+   "conPunto": 317,
+   "sinCapitulo": 325,
    "tipos": {
-    "easteregg": 331,
+    "easteregg": 316,
     "misterio": 9
    }
   },
@@ -220,7 +205,7 @@ const catalogoDatos={
   {
    "id": "J",
    "archivo": "datos-j-mejoras.json",
-   "hash": "b4f431e45a59",
+   "hash": "83745866182e",
    "nombre": "Mejoras permanentes",
    "icono": "💪",
    "nota": "Incluye pasos y alternativas. No todas las mejoras se suman.",
@@ -235,16 +220,16 @@ const catalogoDatos={
   {
    "id": "N",
    "archivo": "datos-n-guias.json",
-   "hash": "50904f9ea42d",
+   "hash": "5914f390ca1a",
    "nombre": "Tips",
    "icono": "💡",
    "nota": "Guías cortas. Botones en orden PS5 / Xbox.",
-   "fichas": 195,
-   "piezas": 195,
-   "conPunto": 51,
-   "sinCapitulo": 33,
+   "fichas": 193,
+   "piezas": 193,
+   "conPunto": 49,
+   "sinCapitulo": 31,
    "tipos": {
-    "guia": 195
+    "guia": 193
    },
    "clases": {
     "Controles ocultos": 9,
@@ -259,7 +244,7 @@ const catalogoDatos={
     "Pesca": 2,
     "Vivienda": 5,
     "Venta de botín": 14,
-    "Pedido de vehículo": 28,
+    "Pedido de vehículo": 27,
     "Historia principal": 118,
     "Exploración": 2
    }
@@ -454,7 +439,8 @@ const catalogoDatos={
   ],
   "standout-vehicle": [
    "A",
-   "K"
+   "K",
+   "F"
   ],
   "stunt-jump": [
    "G"
@@ -487,15 +473,17 @@ const catalogoDatos={
   ],
   "vehicle-request": [
    "N",
-   "W"
+   "M"
   ],
   "vehicle-spawn": [
    "A",
-   "K"
+   "K",
+   "F"
   ],
   "waink-landmark": [
    "G",
-   "L"
+   "L",
+   "M"
   ],
   "waink-sculpture": [
    "G"
@@ -508,7 +496,63 @@ const catalogoDatos={
    "I"
   ],
   "wyman-car": [
-   "W"
+   "M"
+  ],
+  "vice-city-portal": [
+   "M"
+  ],
+  "side-mission": [
+   "M",
+   "J"
+  ],
+  "safehouse": [
+   "M"
+  ],
+  "garage": [
+   "M"
+  ],
+  "hunting": [
+   "F"
+  ]
+ },
+ "une": {
+  "easteregg-easter-egg-124": "easteregg-easter-egg-123",
+  "easteregg-easter-egg-125": "easteregg-easter-egg-123",
+  "easteregg-easter-egg-126": "easteregg-easter-egg-123",
+  "easteregg-easter-egg-127": "easteregg-easter-egg-123",
+  "easteregg-easter-egg-149": "mision-president-russos-bunkers",
+  "easteregg-easter-egg-151": "mision-president-russos-bunkers",
+  "easteregg-easter-egg-325": "mision-president-russos-bunkers",
+  "easteregg-easter-egg-081": "mision-old-vice-city-malibu-club",
+  "easteregg-easter-egg-082": "mision-old-vice-city-malibu-club",
+  "easteregg-easter-egg-083": "mision-old-vice-city-malibu-club",
+  "easteregg-easter-egg-085": "mision-old-vice-city-malibu-club",
+  "easteregg-easter-egg-074": "mision-ghost-ship-cursed-knife",
+  "easteregg-easter-egg-075": "mision-ghost-ship-cursed-knife",
+  "easteregg-easter-egg-231": "mision-gellhorns-missing-tourists",
+  "easteregg-easter-egg-261": "mision-gellhorns-missing-tourists",
+  "wyman-67-transgressor-1": "mision-wyman-coches",
+  "wyman-67-transgressor-2": "mision-wyman-coches",
+  "guia-67-transgressor-wyman-s-request": "mision-wyman-coches",
+  "wyman-67-transgressor-3": "mision-wyman-coches",
+  "wyman-70-riata-1": "mision-wyman-coches",
+  "wyman-70-riata-2": "mision-wyman-coches",
+  "wyman-70-riata-3": "mision-wyman-coches",
+  "wyman-64-mamba-gt-1": "mision-wyman-coches",
+  "guia-mamba-gt-shell-wyman-s-request": "mision-wyman-coches",
+  "wyman-64-mamba-gt-2": "mision-wyman-coches",
+  "wyman-64-mamba-gt-3": "mision-wyman-coches",
+  "wyman-64-mamba-gt-4": "mision-wyman-coches",
+  "wyman-reynolds-kit-car-1": "mision-wyman-coches",
+  "wyman-reynolds-kit-car-2": "mision-wyman-coches",
+  "wyman-reynolds-kit-car-3": "mision-wyman-coches",
+  "wyman-reynolds-kit-car-4": "mision-wyman-coches",
+  "wyman-reynolds-kit-car-5": "mision-wyman-coches"
+ },
+ "tambien": {
+  "Pedido de vehículo": [
+   "M",
+   "mision-wyman-coches"
   ]
  }
 };
