@@ -368,7 +368,23 @@ function privacidad7(){
 aviso7.onclick=e=>{if(e.target===aviso7)aviso7.close()};
 const settingsAntes7=settings;settings=()=>{
  settingsAntes7();const box=el('section','','acerca7');results.append(box);box.append(el('h3','Acerca de My Leonida'),el('p','Mapa de fans gratuito, sin relación con Rockstar Games.'));
- const row=el('div','','row');box.append(row);btn('⚑ Reportar un error',()=>reportar7('general'),row,'');btn('Privacidad y aviso legal',()=>{catalog.close();privacidad7()},row,'')
+ const row=el('div','','row');box.append(row);btn('⚑ Reportar un error',()=>reportar7('general'),row,'');btn('Privacidad y aviso legal',()=>{catalog.close();privacidad7()},row,'');
+ // Plegado al final de todo. CC BY 4.0 pide autor, enlace a la licencia y cambios hechos.
+ const more=el('details','','creditos7');more.append(el('summary','Licencias y créditos'));box.append(more);
+ const enlace=(t,u)=>{const link=el('a',t);link.href=u;link.target='_blank';link.rel='noopener noreferrer';return link},cc=['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'],txt='./LICENCIAS.txt';
+ for(const [titulo,autor,fuente,licencia,cambios,aviso] of [
+  ['Mapa, modelos 3D y relieve','GTADB.ORG y colaboradores','https://github.com/rolux/gtadb.org',cc,'Coordenadas, colores, geometría y relieve adaptados para My Leonida.','Copyright (C) 2025-2026 GTADB.ORG and contributors'],
+  ['Lugares y datos del mapa','Open GTA 6 Map (fbritoferreira)','https://github.com/fbritoferreira/gta6',cc,'Selección, traducción y agrupación adaptadas.','Copyright (c) 2026 fbritoferreira and contributors'],
+  ['Mapa interactivo','Leaflet','https://leafletjs.com',['BSD 2-Clause',txt],'Versión 1.6.0, compactada de nuevo para esta página.','(c) 2010-2019 Vladimir Agafonkin, 2010-2011 CloudMade'],
+  ['Techos en 3D','earcut 2.2.4 (Mapbox)','https://github.com/mapbox/earcut',['ISC',txt],'Sin modificar.','Copyright (c) 2016, Mapbox'],
+  ['Tipografía Barlow','The Barlow Project Authors','https://github.com/jpt/barlow',['SIL Open Font License 1.1',txt],'Sin modificar.','Copyright 2017 The Barlow Project Authors'],
+  ['Tipografía Outfit','The Outfit Project Authors','https://github.com/Outfitio/Outfit-Fonts',['SIL Open Font License 1.1',txt],'Sin modificar.','Copyright 2021 The Outfit Project Authors']
+ ]){
+  more.append(el('h4',titulo));const lista=el('dl','');more.append(lista);
+  for(const [k,v] of [['Autor y fuente',enlace(autor,fuente)],['Licencia',enlace(...licencia)],['Cambios',cambios],['Copyright',aviso]]){const dd=el('dd','');dd.append(v);lista.append(el('dt',k),dd)}
+ }
+ more.append(el('h4','Imágenes del juego'),el('p','Grand Theft Auto, sus marcas y las imágenes del juego pertenecen a Rockstar Games y Take-Two Interactive. No están cubiertas por estas licencias. Las capturas se cargan desde Open GTA 6 Map y GTA6Help.'));
+ const todo=el('p','');todo.append(enlace('Texto completo de las licencias',txt));more.append(todo)
 };
 // Borrar la cuenta necesita la función de supabase-borrar-cuenta.sql en el proyecto.
 const cloudAntes7=cloudSettings;cloudSettings=parent=>{

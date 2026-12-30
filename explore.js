@@ -6224,8 +6224,6 @@ draw5();
   if(d.open){redraw62=true;busy61=false;schedule()}
  });
  window.addEventListener('blue65',schedule);window.addEventListener('engine65',()=>{painted61=null;schedule()});
- const credit=el('a','GTADB.ORG y colaboradores · CC BY 4.0','credit6');
- credit.href='https://github.com/rolux/gtadb.org/tree/main/leonida/data';credit.target='_blank';credit.rel='noopener';d.append(credit);
  function paint(){
   frame=0;if(!d.open)return;
   pad61=Math.min(130,Math.round(Math.min(d.clientWidth,d.clientHeight)*.20));

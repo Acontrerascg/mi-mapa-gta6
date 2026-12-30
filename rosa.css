@@ -428,3 +428,5 @@ dialog .switch small,dialog .poi6 small,.cats66 button small,dialog .family6 sma
 .near7{width:100%;margin:0 0 8px}
 .media67.hero.chica{aspect-ratio:auto;height:300px}.media67.hero.chica::before{content:"";position:absolute;inset:-30px;background:var(--foto) center/cover;filter:blur(22px) brightness(.55)}.media67.hero.chica>i{opacity:0}
 .media67.hero.chica img{inset:14px 0 auto;margin:auto;width:min(var(--ancho),94%);height:auto;max-height:244px;object-fit:contain;border-radius:14px;box-shadow:0 8px 26px #0007}.media67.hero.chica img~small{background:none;text-align:center;padding:0 14px 11px}
+
+.creditos7{margin-top:18px;font-size:12px;opacity:.75}.creditos7 summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.creditos7 p{font-size:12px;margin:0 0 10px}.creditos7 h4{font-size:12px;margin:14px 0 4px}.creditos7 dl{display:grid;grid-template-columns:108px 1fr;gap:2px 8px;align-items:baseline;margin:0;font-size:12px;line-height:1.45}.creditos7 dt{opacity:.75}.creditos7 dd{margin:0;overflow-wrap:anywhere}.creditos7 a{color:inherit;display:inline-block;padding:4px 0}
