@@ -87,7 +87,7 @@ small,p{color:#e5cdda;font-size:14px}#list{display:grid;gap:7px;margin:16px 0;ma
 .tag:before{content:'';position:absolute;inset:-5px}
 #guide{font-size:15px}
 @media(max-width:355px){.switch{gap:6px;font-size:14px}#guide{gap:7px}dialog{padding:14px}}
-</style><link rel="stylesheet" href="rosa.css?v=7.2.0"></head>
+</style><link rel="stylesheet" href="rosa.css?v=8.0.0"></head>
 <body>
 <button class="float" id="guide">Explorar <span id="score"></span></button>
 <button class="float" id="nav">↝ Ruta</button>
@@ -294,7 +294,7 @@ const Cartography=L.GridLayer.extend({
 });
 bounds=L.latLngBounds([-H,0],[0,W]);
 function fit(){map.setMinZoom(-6);map.fitBounds(bounds,{animate:false,padding:[10,10]});map.setMinZoom(map.getZoom()-.25)}
-map.setMaxBounds(bounds.pad(.45));fit();
+map.setMaxBounds(bounds.pad(.8));fit();
 layer=new Cartography({minZoom:-6,maxZoom:7,keepBuffer:1,updateWhenIdle:true});window.addEventListener('load',()=>{if(!map.hasLayer(layer))layer.addTo(map)});
 function setTheme(n){
  theme=n;$('map').style.background=styles[n].sea;$('theme').textContent=n?'☀':'☾';
@@ -361,7 +361,7 @@ $('file').onchange=async e=>{
  }catch(err){$('status').textContent='No se importó el archivo. '+err.message}
 };
  // En PC se guarda el aviso de instalación del navegador para ofrecerlo en Ajustes.
- window.addEventListener('beforeinstallprompt',e=>{if(!matchMedia('(pointer: fine)').matches)return;e.preventDefault();window.instalar7=e;window.dispatchEvent(new Event('instalar7'))});
+ window.addEventListener('beforeinstallprompt',e=>{if(!matchMedia('(any-pointer: fine)').matches||/Android/i.test(navigator.userAgent))return;e.preventDefault();window.instalar7=e;window.dispatchEvent(new Event('instalar7'))});
  if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Sin caché offline'));
 const locations=[{"id":"mural-001","x":555.6,"y":469.3,"name":"1010 Mural: Privatized Pains Socialized Gains"},{"id":"mural-002","x":491.5,"y":481.7,"name":"1010 Mural: You Signed the Terms & Conditions"},{"id":"mural-003","x":470.6,"y":488.9,"name":"1010 Mural: Loophole Architecture"},{"id":"mural-004","x":497.1,"y":515.9,"name":"1010 Mural: Extraction Service"},{"id":"mural-005","x":496.7,"y":526.9,"name":"1010 Mural: Compliance Theater"},{"id":"waink-curiosity-046","x":567.3125,"y":491.5625,"name":"#NoFlushers Tag: Utility Markings"},{"id":"waink-curiosity-050","x":571.125,"y":507.46875,"name":"Manhole Tag 2/10"},{"id":"waink-curiosity-051","x":559.1875,"y":507.34375,"name":"Manhole Tag 3/10"},{"id":"waink-curiosity-052","x":572.875,"y":497.1875,"name":"Manhole Tag 4/10"},{"id":"waink-curiosity-053","x":563.125,"y":496.5,"name":"Manhole Tag 5/10"},{"id":"waink-curiosity-054","x":552.6875,"y":491.75,"name":"Manhole Tag 6/10"},{"id":"waink-curiosity-055","x":553.65625,"y":472.0625,"name":"Manhole Tag 7/10"},{"id":"waink-curiosity-056","x":570.28125,"y":477.09375,"name":"Manhole Tag 8/10"},{"id":"waink-curiosity-057","x":575.15625,"y":467.46875,"name":"Manhole Tag 9/10"},{"id":"waink-curiosity-058","x":562.84375,"y":456.125,"name":"Manhole Tag 10/10"},{"id":"waink-curiosity-049","x":571.5,"y":521.125,"name":"Manhole Tag 1/10"},{"id":"waink-curiosity-060","x":564.1875,"y":440.78125,"name":"#NoFlushers Tag: Utility Markings"},{"id":"waink-curiosity-066","x":575.125,"y":454.1875,"name":"#NoFlushers Tag: Utility Markings"},{"id":"waink-noflusher-001","x":552.625,"y":430.28125,"name":"No Flusher Tag 6: Mariposa Avenue"},{"id":"waink-noflusher-002","x":562,"y":473.875,"name":"No Flusher Tag 12: Tootsie Katz"},{"id":"waink-noflusher-003","x":487.1875,"y":483.78125,"name":"No Flusher Tag: Downtown Pawn"},{"id":"waink-noflusher-004","x":470.3125,"y":495.15625,"name":"No Flusher Tag: Peewee's (Rockridge)"}]
 ;
@@ -375,4 +375,4 @@ const clues={
  '004':["Peewee’s · Rockridge","Busca en el baño de Peewee’s."]
 };
 </script>
-<script src="edificios.js?v=7.2.0"></script><script src="entradas.js?v=7.2.0"></script><script src="explore.js?v=7.2.0"></script><script src="routes.js"></script><script src="cloud.js"></script><script src="catalogo-datos.js?v=7.2.0"></script><script src="catalogo.js?v=7.2.0"></script><script src="extras.js?v=7.2.0"></script><script src="idioma.js?v=7.2.0"></script></body></html>
+<script src="edificios.js?v=8.0.0"></script><script src="entradas.js?v=8.0.0"></script><script src="explore.js?v=8.0.0"></script><script src="routes.js"></script><script src="cloud.js"></script><script src="catalogo-datos.js?v=8.0.0"></script><script src="catalogo.js?v=8.0.0"></script><script src="build.js?v=8.0.0"></script><script src="extras.js?v=8.0.0"></script><script src="idioma.js?v=8.0.0"></script></body></html>

@@ -1,4 +1,4 @@
-/* My Leonida · catalogo-datos.js · revision 7.2.0
+/* My Leonida · catalogo-datos.js · revision 8.0.0
    Índice del catálogo. Lo genera qa/base_datos.py; las fichas están en datos-*.json y se piden al abrirlas.
    Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0. Selección, traducción y agrupación adaptadas. */
 const catalogoDatos={
@@ -7,64 +7,85 @@ const catalogoDatos={
   {
    "id": "K",
    "archivo": "datos-k-guaridas.json",
-   "hash": "52a929ce3457",
+   "hash": "9aeffc9d4cfe",
    "nombre": "Guaridas y bases",
    "icono": "🏴",
    "nota": "Operaciones ilegales y bases, con sus objetos clave. Los códigos vienen de la comunidad.",
    "fichas": 41,
    "piezas": 41,
    "conPunto": 39,
-   "sinCapitulo": 37,
+   "sinCapitulo": 0,
    "tipos": {
     "base": 1,
     "guarida": 40
-   }
+   },
+   "capitulos": [
+    36,
+    5,
+    0,
+    0,
+    0
+   ]
   },
   {
    "id": "A",
    "archivo": "datos-a-vehiculos.json",
-   "hash": "c4b20b5cc52c",
+   "hash": "424c89da7d2e",
    "nombre": "Vehículos",
    "icono": "🚘",
    "nota": "Modelos base y variantes Standout. Muchos puntos son zonas donde puede aparecer, no apariciones fijas.",
    "fichas": 558,
    "piezas": 558,
    "conPunto": 523,
-   "sinCapitulo": 548,
+   "sinCapitulo": 38,
    "tipos": {
     "carro": 390,
     "moto": 84,
     "barco": 48,
     "aereo": 36
-   }
+   },
+   "capitulos": [
+    481,
+    2,
+    33,
+    3,
+    1
+   ]
   },
   {
    "id": "B",
    "archivo": "datos-b-armas.json",
-   "hash": "c77c0110a0e9",
+   "hash": "be6cc49f8b5b",
    "nombre": "Armas y accesorios",
    "icono": "🎯",
    "nota": "Armas, variantes únicas y accesorios. Una pieza compatible puede no venderse en todas las tiendas.",
    "fichas": 221,
    "piezas": 221,
    "conPunto": 218,
-   "sinCapitulo": 204,
+   "sinCapitulo": 5,
    "tipos": {
     "arma": 196,
     "accesorio": 25
-   }
+   },
+   "capitulos": [
+    193,
+    9,
+    7,
+    6,
+    1
+   ]
   },
   {
    "id": "C",
    "archivo": "datos-c-estilo.json",
-   "hash": "f5890c306800",
+   "hash": "cfa142b66fef",
    "nombre": "Ropa y estilo",
    "icono": "👕",
    "nota": "Prendas, accesorios, peinados y tatuajes. El punto señala una tienda que lo vende.",
    "fichas": 2302,
    "piezas": 2302,
    "conPunto": 1552,
-   "sinCapitulo": 2259,
+   "sinCapitulo": 853,
    "tipos": {
     "gorra": 346,
     "calzado": 144,
@@ -72,68 +93,103 @@ const catalogoDatos={
     "ropa": 1240,
     "peinado": 196,
     "tatuaje": 252
-   }
+   },
+   "capitulos": [
+    1436,
+    2,
+    10,
+    1,
+    0
+   ]
   },
   {
    "id": "D",
    "archivo": "datos-d-tuneo.json",
-   "hash": "dc01b4022c2d",
+   "hash": "c5c0f70e844c",
    "nombre": "Tuneo",
    "icono": "🛠️",
    "nota": "14 talleres y un kit con plazo. Las opciones dependen del vehículo.",
    "fichas": 15,
    "piezas": 15,
    "conPunto": 15,
-   "sinCapitulo": 11,
+   "sinCapitulo": 0,
    "tipos": {
     "tuneo": 15
-   }
+   },
+   "capitulos": [
+    15,
+    0,
+    0,
+    0,
+    0
+   ]
   },
   {
    "id": "M",
    "archivo": "datos-m-misiones-escondidas.json",
-   "hash": "0037d0f67495",
+   "hash": "79c74a00ee68",
    "nombre": "Misiones escondidas",
    "icono": "🗝️",
    "nota": "Tienen inicio, pasos y final, y el juego no las marca. No son encuentros aleatorios.",
    "fichas": 16,
    "piezas": 16,
    "conPunto": 15,
-   "sinCapitulo": 7,
+   "sinCapitulo": 5,
    "tipos": {
     "mision": 16
-   }
+   },
+   "capitulos": [
+    4,
+    5,
+    2,
+    0,
+    0
+   ]
   },
   {
    "id": "E",
    "archivo": "datos-e-encuentros.json",
-   "hash": "f26f291f7718",
+   "hash": "64c6444e2821",
    "nombre": "Encuentros",
    "icono": "⚡",
    "nota": "Son avistamientos. Un mismo evento puede repetirse en varios lugares, por eso no hay un total por completar.",
    "fichas": 1291,
    "piezas": 1291,
    "conPunto": 1286,
-   "sinCapitulo": 1243,
+   "sinCapitulo": 1177,
    "tipos": {
     "encuentro": 1291
-   }
+   },
+   "capitulos": [
+    38,
+    58,
+    16,
+    1,
+    1
+   ]
   },
   {
    "id": "F",
    "archivo": "datos-f-secretos.json",
-   "hash": "81bc6cae0b30",
+   "hash": "788b03ca1ce6",
    "nombre": "Easter eggs y misterios",
    "icono": "👽",
    "nota": "Un lugar ligado a un misterio puede ser solo una pista.",
    "fichas": 325,
    "piezas": 325,
    "conPunto": 317,
-   "sinCapitulo": 325,
+   "sinCapitulo": 20,
    "tipos": {
     "easteregg": 316,
     "misterio": 9
-   }
+   },
+   "capitulos": [
+    303,
+    2,
+    0,
+    0,
+    0
+   ]
   },
   {
    "id": "L",
@@ -148,23 +204,37 @@ const catalogoDatos={
    "sinCapitulo": 16,
    "tipos": {
     "cita": 17
-   }
+   },
+   "capitulos": [
+    0,
+    0,
+    1,
+    0,
+    0
+   ]
   },
   {
    "id": "G",
    "archivo": "datos-g-colecciones.json",
-   "hash": "25dc7a4fded8",
+   "hash": "141acf5cb8aa",
    "nombre": "Coleccionables y océano",
    "icono": "💎",
    "nota": "Las cartas repetidas cuentan una sola vez. En varias series la fuente tiene más puntos que piezas.",
    "fichas": 2718,
    "piezas": 2624,
    "conPunto": 2718,
-   "sinCapitulo": 2703,
+   "sinCapitulo": 55,
    "tipos": {
     "coleccionable": 2553,
     "oceano": 165
-   }
+   },
+   "capitulos": [
+    2641,
+    17,
+    4,
+    0,
+    1
+   ]
   },
   {
    "id": "H",
@@ -184,38 +254,59 @@ const catalogoDatos={
     "ropa": 2,
     "encuentro": 9,
     "arma": 1
-   }
+   },
+   "capitulos": [
+    6,
+    5,
+    5,
+    1,
+    1
+   ]
   },
   {
    "id": "I",
    "archivo": "datos-i-interiores.json",
-   "hash": "27b2fe8ae37d",
+   "hash": "d293a237f64d",
    "nombre": "Interiores",
    "icono": "💰",
    "nota": "Hallazgos y accesos descritos por la comunidad. Una entrada sin punto solo tiene indicaciones.",
    "fichas": 352,
    "piezas": 352,
    "conPunto": 342,
-   "sinCapitulo": 352,
+   "sinCapitulo": 1,
    "tipos": {
     "entrada": 55,
     "interior": 297
-   }
+   },
+   "capitulos": [
+    350,
+    0,
+    1,
+    0,
+    0
+   ]
   },
   {
    "id": "J",
    "archivo": "datos-j-mejoras.json",
-   "hash": "83745866182e",
+   "hash": "42a5fccc341d",
    "nombre": "Mejoras permanentes",
    "icono": "💪",
    "nota": "Incluye pasos y alternativas. No todas las mejoras se suman.",
    "fichas": 17,
    "piezas": 17,
    "conPunto": 17,
-   "sinCapitulo": 5,
+   "sinCapitulo": 3,
    "tipos": {
     "mejora": 17
-   }
+   },
+   "capitulos": [
+    7,
+    6,
+    1,
+    0,
+    0
+   ]
   },
   {
    "id": "N",
@@ -247,7 +338,14 @@ const catalogoDatos={
     "Pedido de vehículo": 27,
     "Historia principal": 118,
     "Exploración": 2
-   }
+   },
+   "capitulos": [
+    32,
+    29,
+    54,
+    36,
+    11
+   ]
   }
  ],
  "inicia": {
@@ -602,5 +700,6 @@ const catalogoDatos={
    "M",
    "mision-wyman-coches"
   ]
- }
+ },
+ "build": "b57f9079b321"
 };

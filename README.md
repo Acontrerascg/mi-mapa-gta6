@@ -4,7 +4,7 @@ Mapa comunitario en español para GitHub Pages. Abre la raíz del sitio en Safar
 
 ## Explorar
 
-El capítulo inicial es 3. Ajustes permite cambiarlo. Los nombres se ven siempre salvo que actives «Ocultar nombres con spoilers». El filtro usa requisitos explícitos de la comunidad y una regla conservadora de capítulo 3 para las dos series de grafitis. No es una guía exhaustiva de desbloqueos. Las fotos se solicitan a la fuente solo al abrir las pistas y necesitan conexión. Los textos originales pueden estar en inglés y revelar detalles.
+La primera visita pregunta el idioma y el capítulo; Ajustes permite cambiarlos. Los nombres se ven siempre salvo que actives «Ocultar nombres con spoilers». El filtro usa requisitos explícitos de la comunidad y una regla conservadora de capítulo 3 para las dos series de grafitis. No es una guía exhaustiva de desbloqueos. Las fotos se solicitan a la fuente solo al abrir las pistas y necesitan conexión. Los textos originales pueden estar en inglés y revelar detalles.
 
 Se puede buscar por nombre, zona y nota. El contador inferior usa las capas activas, Progreso usa todo el catálogo permitido. El porcentaje es el de marcadores encontrados, no el porcentaje de territorio recorrido. Las etiquetas de zonas y calles son aproximadas y parciales.
 
@@ -24,11 +24,19 @@ Apariencia → Intensidad del azul tiene Original, Realzado (inicial) y Fuerte. 
 
 ## Guía
 
-El botón Guía abre tres pestañas. **Catálogo** tiene 8.165 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos; la ropa, los accesorios, las armas y parte de los vehículos muestran la imagen del artículo enlazada desde GTA6Help, y otras fichas una captura comunitaria de Open GTA 6 Map. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
+El botón Guía abre tres pestañas. **Catálogo** tiene 8.101 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos; la ropa, los accesorios, las armas y parte de los vehículos muestran la imagen del artículo enlazada desde GTA6Help, y otras fichas una captura comunitaria de Open GTA 6 Map. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
 
 El avance y los favoritos usan el guardado de siempre: entran en Exportar, Restaurar y Supabase con el prefijo `cat:`. Si una ficha equivale a un marcador del mapa, ambos comparten estado. Las cartas repetidas cuentan una vez.
 
 La carpeta `qa/` está en el kit de entrega, no en el repositorio. Para cargar otra tanda: `python qa/base_datos.py CARPETA` con los JSON por categoría y `puntos.csv`. El archivo en inglés se genera aparte, a partir de los mismos datos. Valida, compacta y comprueba que nada cambió. Después sube la versión en `sw.js`, `index.html` y las marcas `revision` y `version65` de los `.js`.
+
+## Build
+
+Build arma carros, armas y outfits con piezas, precio y tiendas. Los datos están en `datos-build.json` y el código en `build.js`. Usa la ventana, el mapa y las rutas de la Guía. Los builds se guardan como notas `cat:build-…` dentro del progreso de siempre, así que viajan en Exportar, Restaurar y Supabase sin cambios en `cloud.js` ni en `supabase.sql`. Lo que no tiene precio o tienda publicada se muestra como pendiente.
+
+## Volver
+
+«‹» devuelve a la lista de origen en el mismo punto, y Escape hace lo mismo. Si una ficha lleva al mapa, aparece un botón para volver. Lo gestiona el bloque «volver al mismo sitio» de `extras.js`.
 
 ## Mis puntos
 
@@ -36,7 +44,7 @@ Arrastrar o tocar el mapa solo lo mueve. Para crear un punto usa 📍, clic dere
 
 ## Computadora
 
-El botón de pantalla completa (o la tecla F) quita las barras del navegador. Ajustes → App de escritorio instala My Leonida como app web, con icono y ventana propia. Lo hace el navegador: Edge y Chrome en Windows, Mac y Linux, y Safari en Mac. No es un ejecutable.
+El botón de pantalla completa (o la tecla F) quita las barras del navegador. Ajustes → Instalar en la computadora instala My Leonida como app web, con icono y ventana propia. Lo hace el navegador: Edge y Chrome en Windows, Mac y Linux, y Safari en Mac. No es un ejecutable.
 
 ## Idioma
 

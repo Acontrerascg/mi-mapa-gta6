@@ -1,8 +1,8 @@
-// My Leonida · service worker 7.2.0
-const prefix='puntos-'+self.registration.scope+'-',revision='7.2.0',version=prefix+revision,datos=prefix+'datos';
-// Entrega de la 7.2.0. Cambiar esta línea hace que se descargue de nuevo todo.
+// My Leonida · service worker 8.0.0
+const prefix='puntos-'+self.registration.scope+'-',revision='8.0.0',version=prefix+revision,datos=prefix+'datos';
+// Entrega de la 8.0.0. Cambiar esta línea hace que se descargue de nuevo todo.
 const entrega='1';
-const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./mallas.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./extras.js','./idioma.js','./rosa.css','./LICENCIAS.txt','./fuente-barlow-400.woff2','./fuente-barlow-600.woff2','./fuente-barlow-semi-condensed-500.woff2','./fuente-barlow-semi-condensed-600.woff2','./fuente-barlow-condensed-600.woff2','./fuente-barlow-condensed-700.woff2','./fuente-outfit-600.woff2'];
+const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./atlas-data.js','./edificios.js','./entradas.js','./explore.js','./mallas.js','./routes.js','./cloud.js','./catalogo-datos.js','./catalogo.js','./build.js','./extras.js','./idioma.js','./rosa.css','./LICENCIAS.txt','./fuente-barlow-400.woff2','./fuente-barlow-600.woff2','./fuente-barlow-semi-condensed-500.woff2','./fuente-barlow-semi-condensed-600.woff2','./fuente-barlow-condensed-600.woff2','./fuente-barlow-condensed-700.woff2','./fuente-outfit-600.woff2'];
 const urls=files.map(f=>new URL(f,self.registration.scope).href);
 // Texto que solo tiene la versión correcta de cada archivo. Si un intermediario entrega
 // uno anterior, la instalación entera se cancela y sigue activa la versión previa.
@@ -15,6 +15,7 @@ const marks={
  './entradas.js':['const entradasVerificadas=','revision '+revision],
  './catalogo-datos.js':['const catalogoDatos=','revision '+revision],
  './catalogo.js':['const catalogo65=','const ayudas=','revision '+revision],
+ './build.js':['const build7=','revision '+revision],
  './extras.js':['const zones65=','revision '+revision],
  './idioma.js':['const en7=','revision '+revision],
  './rosa.css':['.offer62','.bluePreview65','#catalogo65','fuente-barlow-400.woff2'],

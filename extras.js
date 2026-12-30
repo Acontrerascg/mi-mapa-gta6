@@ -1,4 +1,4 @@
-/* My Leonida · extras.js · revision 7.2.0
+/* My Leonida · extras.js · revision 8.0.0
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
@@ -130,7 +130,7 @@ optimize=()=>{
  const {M,total}=measure65(),order=roads65.best(M);stops=order.map(i=>stops[i]);trip65=null;
  const now=measure65();now.saved=Math.max(0,total-now.total)
 };
-const name65=p=>p.ficha?catalogo65.ruta.nombre(p):opts.chapter&&p.g>2&&!p.poi?labels[p.g]+' #'+p.n:p.title||labels[p.g]+' #'+p.n;
+const name65=p=>p.ficha?catalogo65.ruta.nombre(p):p.title||labels[p.g]+' #'+p.n;
 showTrip=()=>{
  if(!trip.open)trip.showModal();plan.replaceChildren();
  btn(origin?'Cambiar punto de partida':'1. Elegir inicio en el mapa',()=>{trip.close();moving=null;picking=true;$('cancel').hidden=false;message('Toca tu posición en el mapa',true)},plan,origin?'item':'primary');
@@ -221,25 +221,44 @@ async function abrirRuta7(q){
 window.addEventListener('hashchange',openLink65);
 
 // ------------------------------------------------------------ cuenta ---
+// Nombre de usuario: vive en los datos de la cuenta y se recuerda aquí para verlo junto a «My Leonida» hasta cerrar sesión.
+const llaveUsuario7=key+'-usuario',usuarioVale7=s=>/^[\p{L}\d][\p{L}\d_.-]{2,15}$/u.test(s),reglaUsuario7='De 3 a 16 letras o números. También valen punto, guion y guion bajo.';
+function usuario7(v){
+ try{if(v===undefined)v=localStorage.getItem(llaveUsuario7)||'';else if(v)localStorage.setItem(llaveUsuario7,v);else localStorage.removeItem(llaveUsuario7)}catch{v||=''}
+ $('usuario7').textContent=v&&usuarioVale7(v)?'@'+v:'';return v
+}
+usuario7();
 const cloudBefore65=cloudSettings;cloudSettings=parent=>{
- cloudBefore65(parent);if(!cloudReady||session)return;
+ cloudBefore65(parent);if(!cloudReady)return;
+ if(session){
+  const actual=session.user?.user_metadata?.username;if(actual&&usuarioVale7(actual))usuario7(actual);
+  const caja=el('div','','nombre77'),n=el('input',''),di=el('p','');n.type='text';n.maxLength=16;n.autocomplete='username';n.value=actual||'';n.placeholder='Nombre de usuario';n.setAttribute('aria-label','Nombre de usuario');di.setAttribute('role','status');if(!actual)di.textContent='Elige un nombre de usuario para tu cuenta.';
+  const b=btn('Guardar',async()=>{
+   const v=n.value.trim();if(!usuarioVale7(v)){di.textContent=reglaUsuario7;return}if(busy)return;busy=true;b.disabled=true;
+   try{const u=await api('/auth/v1/user','PUT',{data:{username:v}});session.user={...session.user,...(u?.id?u:{}),user_metadata:{...session.user.user_metadata,...u?.user_metadata,username:v}};usuario7(v);di.textContent='✓ Nombre guardado.'}
+   catch(e){di.textContent=e.message==='Vuelve a iniciar sesión.'?e.message:'No se pudo guardar el nombre. Inténtalo más tarde.'}finally{busy=false;b.disabled=false}
+  },caja,'primary');caja.prepend(n);const at=$('cloudStatus');at.after(caja,di);
+  const salir=[...$('cloud').querySelectorAll('button')].find(b=>b.textContent==='Cerrar sesión'),antes=salir?.onclick;if(antes)salir.onclick=e=>{if(!busy)usuario7('');antes.call(salir,e)};
+  return
+ }
  const box=el('details','','account65');box.append(el('summary','Crear cuenta'));$('cloud').append(box);
  const field=(type,label,auto)=>{const i=el('input','');i.type=type;i.placeholder=label;i.setAttribute('aria-label',label);i.autocomplete=auto;box.append(i);return i};
- const mail=field('email','Correo','email'),pass=field('password','Contraseña nueva (8 o más)','new-password'),again=field('password','Repite la contraseña','new-password');
+ const quien7=field('text','Nombre de usuario','username');quien7.maxLength=16;quien7.autocapitalize='none';quien7.spellcheck=false;const mail=field('email','Correo','email'),pass=field('password','Contraseña nueva (8 o más)','new-password'),again=field('password','Repite la contraseña','new-password');
  box.append(el('p','Se guardan en tu cuenta los puntos, notas, favoritos y progreso del mapa y del catálogo. El territorio, la ruta y tus fichas propias siguen solo en este dispositivo.'));
  const state65=el('p','');state65.setAttribute('role','status');
  const make=btn('Crear cuenta',async()=>{
   if(busy)return;const email=mail.value.trim();
+  const nombre=quien7.value.trim();if(!usuarioVale7(nombre)){state65.textContent='Elige un nombre de usuario. '+reglaUsuario7;return}
   if(!mail.checkValidity()||!email){state65.textContent='Escribe un correo válido.';return}
   if(pass.value.length<8){state65.textContent='Usa al menos 8 caracteres.';return}
   if(pass.value!==again.value){state65.textContent='Las contraseñas no coinciden.';return}
   busy=true;make.disabled=true;state65.textContent='Creando cuenta…';let created=false;
   try{
    const back=location.protocol==='https:'?'?redirect_to='+encodeURIComponent(location.origin+location.pathname):'';
-   const r=await fetch(cloudConfig.url+'/auth/v1/signup'+back,{method:'POST',headers:{apikey:cloudConfig.publishable,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass.value}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+   const r=await fetch(cloudConfig.url+'/auth/v1/signup'+back,{method:'POST',headers:{apikey:cloudConfig.publishable,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass.value,data:{username:nombre}}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
    const o=await r.json().catch(()=>({}));
    if(!r.ok)state65.textContent={signup_disabled:'El registro está cerrado en este proyecto.',weak_password:'La contraseña es demasiado débil.',user_already_exists:'Ese correo ya tiene cuenta. Inicia sesión.',email_exists:'Ese correo ya tiene cuenta. Inicia sesión.',over_email_send_rate_limit:'Se enviaron demasiados correos. Prueba más tarde.',over_request_rate_limit:'Demasiados intentos. Prueba más tarde.'}[o.error_code||o.code]||'No se pudo crear la cuenta.';
-   else if(o.access_token&&o.user?.id){session=o;created=true}
+   else if(o.access_token&&o.user?.id){session=o;session.user.user_metadata={...session.user.user_metadata,username:nombre};usuario7(nombre);created=true}
    else state65.textContent='Revisa tu correo y confirma la cuenta. Después inicia sesión aquí. Si ya tenías cuenta, no llegará un correo nuevo.'
   }catch{state65.textContent='Sin conexión con el servicio. Inténtalo de nuevo.'}
   finally{pass.value=again.value='';busy=false;make.disabled=false}
@@ -258,7 +277,7 @@ const seal67=(()=>{
  map.on('movestart zoomstart dragstart',hide);map.on('moveend zoomend dragend',show);$('map').addEventListener('pointerdown',hide,{passive:true});for(const e of ['pointerup','pointercancel'])window.addEventListener(e,show,{passive:true});
  function set(v){on=v;box.hidden=!v;try{localStorage.setItem(store,v?'1':'0')}catch{}}
  // En teléfono va junto a «My Leonida»: más cerca de la marca que del buscador, sin tocar ninguno.
- const place=()=>{const b=$('brand5').getBoundingClientRect(),q=$('lookup').getBoundingClientRect();if(!b.width||!q.width)return;const gap=q.left-b.right,w=Math.min(30,Math.max(18,gap-16));box.style.setProperty('--w67',w+'px');box.style.setProperty('--x67',b.right+Math.max(8,Math.min(20,(gap-w)*.35))+'px');box.style.setProperty('--y67',b.top+b.height/2+'px')};
+ const place=()=>{const b=$('brand5').getBoundingClientRect(),q=$('lookup').getBoundingClientRect();if(!b.width||!q.width)return;const gap=q.left-b.right;box.classList.toggle('sin7',gap<34);const w=Math.min(30,Math.max(18,gap-16));box.style.setProperty('--w67',w+'px');box.style.setProperty('--x67',b.right+Math.max(8,Math.min(20,(gap-w)*.35))+'px');box.style.setProperty('--y67',b.top+b.height/2+'px')};
  new ResizeObserver(place).observe($('brand5'));addEventListener('resize',place);document.fonts?.ready.then(place);place();
  box.hidden=!on;show();return {get on(){return on},set}
 })();
@@ -266,7 +285,7 @@ const settings67=settings;settings=()=>{
  settings67();const l=el('label','','switch'),i=el('input','');i.type='checkbox';i.checked=seal67.on;i.onchange=()=>seal67.set(i.checked);l.append(i,el('span','Emblema sobre el mapa'));
  const help=btn('❓ Cómo usar My Leonida',()=>{catalog.close();catalogo65.help()},results,'wide5');results.prepend(help);
  const at=[...results.children].find(e=>e.textContent.startsWith('Apariencia'));if(at)at.after(l);else results.append(l);
- const v=el('label','','switch'),k=el('input','');k.type='checkbox';k.checked=opts.catUnknown==='mask';k.onchange=()=>{opts.catUnknown=k.checked?'mask':'show';storePrefs();refresh()};const nota=el('small','Tapa nombres y fotos que podrían contar la historia. Es muy extremo; recomendado: apagado.');const tx=el('span','🔒 Ocultar spoilers');tx.append(nota);v.classList.add('veilSet7');v.append(k,tx);l.after(v)
+ const v=el('label','','switch'),k=el('input','');k.type='checkbox';k.checked=opts.catUnknown==='mask';k.onchange=()=>{opts.catUnknown=k.checked?'mask':'show';storePrefs();refresh()};const nota=el('small','Tapa solo las fichas ligadas a la historia sin capítulo conocido. Lo demás se ve siempre.');const tx=el('span','🔒 Ocultar spoilers');tx.append(nota);v.classList.add('veilSet7');v.append(k,tx);l.after(v)
 };
 // ------------------------------------------------------- puntos propios ---
 // El mapa se mueve con normalidad. Para crear un punto hay que pedirlo: botón «Añadir punto»,
@@ -319,7 +338,8 @@ function clean67(on){document.body.classList.toggle('clean67',on);back67.hidden=
 const hide67=el('button','');hide67.id='hide67';hide67.innerHTML=art65.svg(eye67+'<path d="M4 20 20 4"/>');hide67.setAttribute('aria-label','Ocultar interfaz');hide67.title='Ocultar interfaz';hide67.onclick=()=>clean67(true);$('zoom').append(hide67);
 const back67=el('button','');back67.id='show67';back67.hidden=true;back67.innerHTML=art65.svg(eye67);back67.setAttribute('aria-label','Mostrar interfaz');back67.title='Mostrar interfaz';back67.onclick=()=>clean67(false);document.body.append(back67);
 // ---------------------------------------- pantalla completa y escritorio ---
-const pc7=matchMedia('(pointer: fine)').matches,app7=()=>['standalone','window-controls-overlay'].some(m=>matchMedia('(display-mode: '+m+')').matches);
+// Una laptop táctil puede decir que su puntero principal es el dedo: basta con que tenga ratón y no sea un teléfono o tableta.
+const pc7=matchMedia('(any-pointer: fine)').matches&&!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app7=()=>['standalone','window-controls-overlay'].some(m=>matchMedia('(display-mode: '+m+')').matches);
 const full7=el('button','');full7.id='full7';full7.innerHTML=art65.svg('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M14 8h4v4M18 8l-4 4M10 14H6v-4M6 14l4-4"/>');full7.hidden=!pc7||!document.fullscreenEnabled;$('hide67').before(full7);
 const toggle7=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>message('Este navegador no permite la pantalla completa. Prueba con F11.'))};full7.onclick=toggle7;
 const state7=()=>{const on=!!document.fullscreenElement,t=on?'Salir de pantalla completa':'Pantalla completa';full7.setAttribute('aria-label',t);full7.title=t+' (F)';full7.setAttribute('aria-pressed',on);if(on)message('Pulsa F o Escape para salir de pantalla completa')};document.addEventListener('fullscreenchange',state7);state7();
@@ -338,10 +358,17 @@ function desktop7(){
  }
  if(!desk7.open)desk7.showModal();desk7.scrollTop=0
 }
-addEventListener('instalar7',()=>{if(desk7.open)desktop7()});addEventListener('appinstalled',()=>{window.instalar7=null;if(desk7.open)desktop7()});
+// Aviso en PC, una sola vez, cuando el navegador confirma que se puede instalar.
+const avisoPC7=()=>{
+ const k=key+'-install-pc-v1';try{if(localStorage.getItem(k))return}catch{return}
+ if(!pc7||app7()||!window.instalar7||document.querySelector('.offer62'))return;
+ const bar=el('aside','','offer62');bar.id='instalaPC7';bar.setAttribute('aria-label','Instalación de My Leonida');const fuera=()=>{bar.remove();try{localStorage.setItem(k,'1')}catch{}};
+ bar.append(el('strong','Instala My Leonida en tu computadora'));btn('Instalar',()=>{fuera();desktop7()},bar,'primary');btn('×',fuera,bar,'').setAttribute('aria-label','Ocultar aviso de instalación');document.body.append(bar);addEventListener('appinstalled',fuera,{once:true})
+};
+addEventListener('instalar7',()=>{if(desk7.open)desktop7();else avisoPC7()});setTimeout(avisoPC7);addEventListener('appinstalled',()=>{window.instalar7=null;if(desk7.open)desktop7()});
 const settings7=settings;settings=()=>{
  settings7();if(!pc7)return;const row=el('div','','row');const at=results.querySelector('.lang7')||results.firstElementChild;at.after(row);
- if(!full7.hidden)btn('🖥️ '+(document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'),()=>{catalog.close();toggle7()},row,'');btn('💻 App de escritorio',()=>{catalog.close();desktop7()},row,'')
+ if(!full7.hidden)btn('🖥️ '+(document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'),()=>{catalog.close();toggle7()},row,'');btn('💻 Instalar en la computadora',()=>{catalog.close();desktop7()},row,'')
 };
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!back67.hidden&&!document.querySelector('dialog[open]'))clean67(false)});
 // ------------------------------------------ lanzamiento: reportes, privacidad y bienvenida ---
@@ -359,7 +386,7 @@ function privacidad7(){
  const add=(titulo,...textos)=>{aviso7.append(el('h3',titulo));for(const p of textos)aviso7.append(el('p',p))};
  add('Aviso legal','My Leonida es un proyecto de fans, gratuito y no oficial. No tiene relación con Rockstar Games ni con Take-Two Interactive, que son dueños del juego, sus marcas y sus imágenes.','Los datos vienen de la comunidad y pueden tener errores.');
  add('Lo que se queda en tu dispositivo','Tus puntos, notas, favoritos, progreso y ajustes se guardan en este navegador. Sin cuenta, nadie más los recibe.');
- add('Si creas una cuenta','Se guardan tu correo, tu contraseña protegida y una copia de tus puntos, notas, favoritos y progreso. Sirven solo para sincronizar tus dispositivos. El servicio que los aloja es Supabase.','Puedes borrar la cuenta y su copia cuando quieras en Ajustes, con la sesión iniciada.');
+ add('Si creas una cuenta','Se guardan tu correo, tu nombre de usuario, tu contraseña protegida y una copia de tus puntos, notas, favoritos y progreso. Sirven solo para sincronizar tus dispositivos. El servicio que los aloja es Supabase.','Puedes borrar la cuenta y su copia cuando quieras en Ajustes, con la sesión iniciada.');
  add('Otros sitios','La página está en GitHub Pages. El mapa y las fotos se cargan desde GitHub, Open GTA 6 Map y GTA6Help. Como cualquier sitio web, esos servicios reciben tu dirección IP al pedir una imagen.','My Leonida no tiene anuncios ni herramientas de análisis.');
  add('Preguntas y errores','Escríbenos con «Reportar un error». Los avisos son públicos en GitHub y necesitas una cuenta de GitHub. No incluyas datos personales.');
  btn('⚑ Reportar un error',()=>reportar7('general'),aviso7,'wide5');
@@ -406,7 +433,7 @@ const cloudAntes7=cloudSettings;cloudSettings=parent=>{
    gone=r.ok;if(!gone)say.textContent=r.status===401?'La sesión caducó. Inicia sesión otra vez y repite.':r.status===404?'El borrado todavía no está activado en el servidor. Avísanos con «Reportar un error», sin escribir tu correo.':'No se pudo borrar. Inténtalo más tarde.'
   }catch{say.textContent='Sin conexión con el servicio. Tu cuenta puede seguir activa.'}
   finally{busy=false;go.disabled=word.value.trim().toUpperCase()!=='BORRAR'}
-  if(gone){session=baseline=version=conflict=null;clearTimeout(cloudTimer);openCatalog('settings');message('Cuenta borrada. Tus puntos siguen en este dispositivo.')}
+  if(gone){usuario7('');session=baseline=version=conflict=null;clearTimeout(cloudTimer);openCatalog('settings');message('Cuenta borrada. Tus puntos siguen en este dispositivo.')}
  },box,'danger');go.disabled=true;word.oninput=()=>go.disabled=word.value.trim().toUpperCase()!=='BORRAR';box.append(say)
 };
 // Primera apertura: pregunta por el capítulo. Antes se entraba en el 3 y se ocultaban miles de puntos sin avisar,
@@ -418,7 +445,9 @@ function bienvenida7(){
  if(done==='1'||done===null&&oldPrefs.opts&&!(opts.chapter===3&&!opts.unknown)||document.querySelector('dialog[open]'))return;
  const mark=v=>{try{localStorage.setItem(holaKey7,v)}catch{}};mark('0');
  const t=el('h2','¿Por qué capítulo vas?');t.id='holaTitulo7';
- hola7.replaceChildren(t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto. Los pasos de las misiones se abren solo si los tocas.'));
+ // Primero el idioma: al elegir otro, la página se recarga en ese idioma y vuelve a esta pregunta.
+ const lengua=el('section','','lang7');lengua.append(el('h3','Idioma · Language'));options65(lengua,'Idioma',[['es','Español'],['en','English']],document.documentElement.lang==='en'||(()=>{try{return localStorage.getItem(key+'-idioma')==='en'}catch{}})()?'en':'es',v=>en7.set(v));
+ hola7.replaceChildren(lengua,t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto. Los pasos de las misiones se abren solo si los tocas.'));
  const pick=(c,texto)=>{opts.chapter=c;opts.unknown=true;opts.catUnknown='show';mark('1');applyFilters();hola7.close();message(texto)};
  const grid=el('div','','caps7');hola7.append(grid);
  for(const c of [1,2,3,4,5]){const b=btn(String(c),()=>pick(c,'Listo. Cámbialo en Ajustes cuando avances de capítulo.'),grid,'');b.setAttribute('aria-label','Capítulo '+c)}
@@ -481,7 +510,7 @@ if(window.vista7){
   const X=g.items.map(q=>q.x),Y=g.items.map(q=>q.y),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),e=Math.max(...Y);
   const z=Math.min(v.d.clientWidth*.55/Math.max(b-a,.01),v.d.clientHeight*.4/Math.max((e-c)*Math.cos(v.inclinacion),.01),v.escala*6,160);
   if(z>v.escala*1.2){v.ir((a+b)/2,(c+e)/2,z);return}
-  openCatalog('cluster');results.replaceChildren();for(const q of g.items.slice(0,80))btn((q.ok?'✓ ':'')+q.titulo,()=>{catalog.close();q.abrir()},results)
+  openCatalog('cluster');results.replaceChildren();let k=0;const mas7=()=>{for(const q of g.items.slice(k,k+=80))btn((q.ok?'✓ ':'')+q.titulo,()=>{catalog.close();q.abrir()},results);if(k<g.items.length){const b=btn('Ver más · '+(g.items.length-k),()=>{b.remove();mas7()},results)}};mas7()
  }
  v.mover=()=>{if(on&&v.d.open)colocar()};
  v.pintar=()=>{if(on&&(!v.ocupado||performance.now()-last>160))agrupar();else if(on)colocar()};
@@ -549,6 +578,56 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   btn('Actualizar',reload,bar,'primary');btn('×',()=>bar.remove(),bar,'').setAttribute('aria-label','Cerrar aviso')
  });
  check();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()})
+}
+// ---------------------------------------- volver al mismo sitio ---
+// Si desde una lista se abre una ficha, un punto o un aviso, «‹» devuelve a esa lista en el mismo punto. Si lleva al mapa, queda un botón para volver.
+{
+ const padres=[[catalog,()=>results,'Volver a la lista'],[$('catalogo65'),()=>$('catalogo65'),'Volver a la ficha'],[$('panel'),()=>$('panel'),'Volver a Mis puntos'],[$('zone5'),()=>$('zone5'),'Volver a Territorio']];
+ const hijos=[info,$('edit'),$('trip'),$('desk7'),$('aviso7'),$('phone62'),$('shade5')];
+ const volver=el('div','');volver.id='volver7';volver.hidden=true;document.body.append(volver);
+ const ir=btn('',()=>{const r=volver.r;volver.hidden=true;r?.()},volver,''),quitar=btn('×',()=>{volver.hidden=true},volver,'');quitar.setAttribute('aria-label','Quitar');
+ let toque=0,origen=null,pend=null;
+ addEventListener('pointerdown',()=>{toque++;origen=null},true);
+ addEventListener('keydown',()=>{toque++;origen=null},true);
+ addEventListener('click',e=>{toque++;origen=e.target},true);
+ const marca=()=>found.size+'/'+favorites.size+'/'+points.length;
+ const enMapa=()=>!document.querySelector('dialog[open]:not(#orbitView)');
+ const aMapa=(r,texto)=>setTimeout(()=>{if(pend!==r||!enMapa()||moving||picking||!$('cancel').hidden||!$('volverBuild7').hidden||document.body.classList.contains('painting5'))return;pend=null;volver.r=r;ir.textContent='← '+texto;(window.vista7?.d.open?vista7.d:document.body).append(volver);volver.hidden=false},60);
+ const cerro=d=>!origen||origen===d||!!origen.closest?.('dialog>header');
+ for(const [d,caja,texto] of padres){
+  const cerrar=d.close.bind(d),abrir=d.showModal.bind(d);
+  d.close=()=>{
+   if(!d.open)return;const y=caja().scrollTop,antes=marca(),q=d===catalog?$('query').value:'',mio=toque,previo=d.regreso7;cerrar();
+   if(cerro(d))return;
+   const r=()=>{
+    pend=null;if(antes!==marca()&&d.rehacer7)d.rehacer7();else{abrir();if(q&&antes!==marca())search()}
+    d.regreso7=previo;caja().scrollTop=y;requestAnimationFrame(()=>{caja().scrollTop=y})
+   };r.toque=mio;pend=r;aMapa(r,d===padres[1][0]&&d.querySelector('.list65')&&!d.querySelector('.badges66')?'Volver a la lista':texto)
+  };
+  d.showModal=()=>{volver.hidden=true;d.regreso7=pend&&pend.toque===toque?pend:null;pend=null;abrir()}
+ }
+ for(const d of hijos){
+  const cerrar=d.close.bind(d),abrir=d.showModal.bind(d);
+  const poner=()=>{
+   const h=d.querySelector('header'),b=h?.querySelector('.regreso7');if(!h)return;
+   if(!d.regreso7){b?.remove();return}
+   if(!b){const n=el('button','‹','close regreso7');n.type='button';n.setAttribute('aria-label','Volver');n.onclick=()=>{const r=d.regreso7;cerrar();r?.()};h.prepend(n)}
+  };
+  d.showModal=()=>{
+   if(pend&&pend.toque===toque){d.regreso7=pend;d.punto7=chosen}else if(d!==info||d.punto7!==chosen||!origen?.closest?.('#catalogo65'))d.regreso7=null;
+   pend=null;abrir();poner()
+  };
+  d.close=()=>{
+   if(!d.open)return;const r=d.regreso7;cerrar();if(!r||cerro(d))return;
+   if(origen.closest('#check')||d.id==='edit'){setTimeout(()=>{if(enMapa()&&!moving&&!picking)r()},0);return}
+   r.toque=toque;pend=r;aMapa(r,'Volver a la lista')
+  };
+  // Escape y el botón Atrás del teléfono hacen lo mismo que «‹».
+  d.addEventListener('cancel',e=>{const r=d.regreso7;if(r){e.preventDefault();cerrar();r()}});
+  new MutationObserver(()=>{if(d.open)poner()}).observe(d,{childList:true})
+ }
+ $('orbitOpen')?.addEventListener('click',()=>setTimeout(()=>{if(!volver.hidden&&window.vista7?.d.open)vista7.d.append(volver)},0));
+ window.vista7?.d.addEventListener('close',()=>{if(volver.parentElement!==document.body)document.body.append(volver)});
 }
 refresh();openLink65();
 bienvenida7();
