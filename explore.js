@@ -6319,3 +6319,9 @@ draw5();
  });
  open.id='orbitOpen';$('zoom').prepend(open)
 })();
+try{
+ for(const [id,v] of Object.entries(JSON.parse(localStorage.getItem(key+'-trip-fichas')||'{}'))){
+  if(!/^f7:[A-Z]:[a-z0-9-]{3,80}:[0-9]{1,3}$/.test(id)||!Array.isArray(v)||!Number.isFinite(v[0])||!Number.isFinite(v[1]))continue;
+  byId.set(id,{id,x:v[0],y:v[1],pos:[206-v[1],v[0]-202],poi:true,g:0,n:0,region:'',title:String(v[2]).slice(0,120),ficha:String(v[3]),tipo:String(v[4])});known.add(id)
+ }
+}catch{}

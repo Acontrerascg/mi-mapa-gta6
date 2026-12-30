@@ -130,7 +130,7 @@ optimize=()=>{
  const {M,total}=measure65(),order=roads65.best(M);stops=order.map(i=>stops[i]);trip65=null;
  const now=measure65();now.saved=Math.max(0,total-now.total)
 };
-const name65=p=>opts.chapter&&p.g>2&&!p.poi?labels[p.g]+' #'+p.n:p.title||labels[p.g]+' #'+p.n;
+const name65=p=>p.ficha?catalogo65.ruta.nombre(p):opts.chapter&&p.g>2&&!p.poi?labels[p.g]+' #'+p.n:p.title||labels[p.g]+' #'+p.n;
 showTrip=()=>{
  if(!trip.open)trip.showModal();plan.replaceChildren();
  btn(origin?'Cambiar punto de partida':'1. Elegir inicio en el mapa',()=>{trip.close();moving=null;picking=true;$('cancel').hidden=false;message('Toca tu posición en el mapa',true)},plan,origin?'item':'primary');
@@ -138,20 +138,33 @@ showTrip=()=>{
  const m=origin&&stops.length?measure65():null;
  if(m){const box=el('div','','trip65'),l=el('span','Distancia aproximada'),r=el('b',km65(m.total));if(m.saved*32>50)l.append(el('small',' Ahorra '+km65(m.saved)));box.append(l,r);plan.append(box)}
  for(const [i,id] of stops.entries()){
-  const p=byId.get(id),row=el('div','','stop65'),t=el('span',(i+1)+'. '+name65(p));t.append(el('small',labels[p.g]+(m?' · '+km65(m.M[i][i+1]):'')));row.append(t);plan.append(row);
+  const p=byId.get(id),row=el('div','','stop65'),t=el('span',(i+1)+'. '+name65(p));t.append(el('small',(p.ficha?catalogo65.ruta.tipo(p):labels[p.g])+(m?' · '+km65(m.M[i][i+1]):'')));row.append(t);plan.append(row);
   const tool=(s,label,fn,off)=>{const b=btn(s,fn,row,'');b.setAttribute('aria-label',label+' '+name65(p));b.disabled=!!off};
   tool('↑','Subir',()=>{[stops[i-1],stops[i]]=[stops[i],stops[i-1]];drawTrip(false);showTrip()},!i);
-  tool('✓','Completar',()=>{if(found.has(id)||change(()=>found.add(id))){origin=p.pos;stops=stops.filter(s=>s!==id);drawTrip(false);showTrip()}});
+  tool('✓','Completar',async()=>{if(p.ficha)try{await catalogo65.ruta.preparar(p)}catch{alert('Sin conexión. No se pudo marcar esta ficha.');return}if(p.ficha?catalogo65.ruta.completar(p):found.has(id)||change(()=>found.add(id))){origin=p.pos;stops=stops.filter(s=>s!==id);drawTrip(false);showTrip()}});
   tool('×','Quitar',()=>{stops.splice(i,1);drawTrip(false);showTrip()})
  }
  if(stops.length&&origin){
   btn(stops.length>1?'Optimizar y ver ruta':'Ver ruta',()=>{trip.close();optimize();drawTrip()},plan,'primary');
   if(stops.length>1)btn('Ver en este orden',()=>{trip.close();drawTrip()},plan)
  }
- if(origin&&stops.length<12)btn('+ Pendiente más cercano',()=>{
-  const p=near(origin,visible().filter(p=>!found.has(p.id)&&!stops.includes(p.id)));
-  if(!p){alert('No quedan pendientes en las capas activas.');return}stops.push(p.id);optimize();drawTrip(false);showTrip()
- },plan);
+ if(origin&&stops.length<12){
+  // Busca en todo lo que está encendido en Capas, o solo en la capa elegida.
+  const capas=catalogo65.ruta.capas(),normales=opts.stars?[]:opts.only.map(g=>['g'+g,symbols[g]+' '+labels[g]]),valores=['*',...normales.map(c=>c[0]),...capas.map(c=>c[0])];
+  if(!valores.includes(opts.near7))opts.near7='*';
+  const s=el('select','','near7');s.setAttribute('aria-label','Buscar el más cercano entre');s.add(new Option('Todas mis capas activas','*'));
+  const grupo=(titulo,lista)=>{if(!lista.length)return;const g=el('optgroup','');g.label=titulo;for(const [v,t] of lista)g.append(new Option(t,v));s.append(g)};
+  grupo('Capas activas',[...normales,...capas.filter(c=>c[2])]);grupo('Otras de la Guía',capas.filter(c=>!c[2]));
+  s.value=opts.near7;s.onchange=()=>{opts.near7=s.value;storePrefs()};
+  plan.append(el('h3','Buscar el más cercano entre'),s);
+  const go=btn('+ Pendiente más cercano',async()=>{
+   const v=opts.near7,uno=v!=='*'&&v[0]!=='g',libres=(v==='*'?visible():uno?[]:locations.filter(p=>p.g===+v.slice(1)&&eligible(p))).filter(p=>!found.has(p.id)&&!stops.includes(p.id));
+   go.disabled=true;let p;
+   try{p=await catalogo65.ruta.cerca(origin,libres,uno?[v]:v==='*'?opts.catOn:[],v==='*')}catch{alert('No se pudo cargar esa capa. Revisa la conexión.');return}finally{go.disabled=false}
+   if(!p){alert(v==='*'?'No quedan pendientes en las capas activas.':'No quedan pendientes en esa capa.');return}
+   if(stops.includes(p.id))return;stops.push(p.id);optimize();drawTrip(false);showTrip()
+  },plan)
+ }
  if(stops.length)btn('Compartir ruta',()=>compartir65({ruta:stops.join('~'),...(origin?{desde:origin.map(v=>v.toFixed(2)).join('~')}:{})},'Mi ruta'),plan);
  if(stops.length||origin)btn('Borrar ruta',()=>{clearTrip();trip65=null;showTrip()},plan);
  plan.append(el('p','El orden usa la distancia por vías comunitarias. No conoce sentidos, tráfico ni pasos elevados.'))
@@ -195,7 +208,11 @@ function openLink65(){
   const tipo=q.get('tipo'),p={x,y,name,note:(q.get('nota')||'').slice(0,500),category:Object.hasOwn(colors,tipo)?tipo:'Personalizado',...(Object.hasOwn(looks7,q.get('icono'))?{icon:q.get('icono')}:{}),...(/^[0-9a-f]{6}$/i.test(q.get('color')||'')?{color:'#'+q.get('color')}:{})};
   map.setView(coord(p),5.4,{animate:false});openPoint(p);message('Punto compartido. Guárdalo si quieres conservarlo.');return
  }
- const ids65=[...new Set(q.get('ruta').split('~'))].filter(id=>byId.has(id)&&allowed(byId.get(id))).slice(0,12);
+ abrirRuta7(q)
+}
+async function abrirRuta7(q){
+ const pedidas=[...new Set(q.get('ruta').split('~'))].slice(0,12);await catalogo65.ruta.abrir(pedidas);
+ const ids65=pedidas.filter(id=>byId.has(id)&&allowed(byId.get(id)));
  if(!ids65.length){message('La ruta no tiene lugares disponibles con tu capítulo.');return}
  if(stops.length&&!confirm('¿Reemplazar tu ruta actual por la compartida?'))return;
  const from=(q.get('desde')||'').split('~').map(Number);
@@ -389,6 +406,13 @@ function bienvenida7(){
  const foot=el('footer','');hola7.append(foot);foot.append(el('small','Mapa de fans gratuito, sin relación con Rockstar Games.'));btn('Privacidad',privacidad7,foot,'');
  // Cerrarla sin elegir deja los ajustes como estaban; vuelve a preguntar la próxima vez.
  hola7.showModal()
+}
+// iPhone: la app instalada con el estilo actual empieza debajo de la barra de estado. Una franja opaca arriba
+// evita que iOS 26 difumine la cabecera. Las instalaciones viejas conservan su estilo hasta volver a añadirse.
+if(navigator.standalone===true){
+ const probe=el('div','');probe.style.cssText='position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';document.body.append(probe);
+ const franja=()=>document.documentElement.classList.toggle('franja7',parseFloat(getComputedStyle(probe).paddingTop)<1&&innerHeight>innerWidth);
+ const f=el('div','');f.id='franja7';f.setAttribute('aria-hidden','true');document.body.prepend(f);document.documentElement.classList.add('ios7');franja();addEventListener('resize',franja)
 }
 refresh();openLink65();
 bienvenida7();

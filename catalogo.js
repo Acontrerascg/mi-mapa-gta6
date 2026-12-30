@@ -522,7 +522,10 @@ function media(f,hero){
  const poner=()=>{
   const q=lista.shift();m.classList.toggle('pieza',!!q?.[2]);
   if(!q){if(pie)pie.textContent=masked(f)?'Foto oculta por spoiler':f.ver?.length?'Foto en la fuente, más abajo':'Sin foto publicada';return}
-  const g=new Image();g.alt=f.nombre;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>{g.remove();poner()};g.src=q[0];i.after(g);if(pie)pie.textContent=q[1]
+  const g=new Image();g.alt=f.nombre;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>{g.remove();m.classList.remove('chica');poner()};
+  // Muchas capturas miden 320 × 180: en pantallas anchas se enseñan cerca de su tamaño en vez de estirarse.
+  if(hero&&!q[2])g.onload=()=>{const ajustar=()=>m.classList.toggle('chica',m.clientWidth>g.naturalWidth*1.45);m.style.setProperty('--ancho',Math.round(g.naturalWidth*1.4)+'px');m.style.setProperty('--foto','url("'+g.src+'")');ajustar();new ResizeObserver((_,o)=>m.isConnected?ajustar():o.disconnect()).observe(m)};
+  g.src=q[0];i.after(g);if(pie)pie.textContent=q[1]
  };
  if(pie)m.append(pie);poner();
  if(done(f))m.append(el('b','✓'));if(starred(f))m.append(el('b','★','star'));if(ultimate(f)&&!masked(f))m.append(el('u','ULTIMATE'));return m
@@ -573,6 +576,14 @@ function show(f,from){
   btn(f.ubicaciones.length===1?'Mostrar en el mapa':'Mostrar '+f.ubicaciones.length+' lugares en el mapa',()=>showPins([f],f.nombre),d,'primary wide5');
   d.append(el('p',(f.ubicaciones.length===1?'':'Lugares alternativos o avistamientos. ')+where(f).slice(0,6).join(', ')+'. '+(f.ubicaciones.some(u=>u.aprox)?f.tipo==='entrada'?'Marca el edificio, no la puerta.':'Zona aproximada, no un punto exacto.':'El punto es el que marcó la fuente.')))
  }else{d.append(el('p','La fuente no publica un punto exacto.'));btn('Marcar un lugar yo mismo',()=>{d.close();moving={name:f.nombre.slice(0,80),category:'Personalizado',note:[tipos[f.tipo][0],f.tienda].filter(Boolean).join(' · ').slice(0,500)};$('cancel').hidden=false;message('Toca el lugar para guardarlo en Mis puntos',true)},d,'wide5')}
+ if(f.ubicaciones.length&&f.cat!=='X'){
+  const puesta=()=>stops.find(id=>byId.get(id)?.ficha===f.id),b=btn('',()=>{
+   const id=puesta();if(id)stops=stops.filter(s=>s!==id);
+   else if(stops.length>=12){alert('Límite de 12 paradas.');return}
+   else{const c=map.getCenter(),desde=origin||[c.lat,c.lng],q=near(desde,f.ubicaciones.map((u,i)=>({i,pos:[206-u.y,u.x-202]})));stops.push(parada(f,q.i).id)}
+   trip65=null;drawTrip(false);b.textContent=puesta()?'Quitar de ruta':'+ Ruta'
+  },d,'wide5');b.textContent=puesta()?'Quitar de ruta':'+ Ruta'
+ }
  if(f.cat!=='X')btn('Compartir ficha',()=>compartir65({ficha:f.id},f.nombre),d,'wide5');
  if(f.cat!=='X')btn('⚑ Reportar un error',()=>reportar7(f.nombre,['Ficha: '+f.id,'Tipo: '+f.tipo]),d,'wide5');
  const src=el('details','','family6');src.append(el('summary','Fuentes · '+f.fuentes.length));d.append(src);
@@ -698,10 +709,49 @@ const layersBefore=renderLayers;renderLayers=()=>{
 };
 // Restaura las capas activadas en la visita anterior.
 if(opts.catOn.length||opts.doors)Promise.allSettled(opts.catOn.filter(i=>cats.has(i)).map(load)).then(()=>{if(!pins)useLayers();refresh()});
+// --------------------------------------------------------------- ruta ---
+// Las fichas viven aparte de los marcadores. Para usarlas como parada se crea un lugar por ubicación,
+// con id f7:<categoría>:<ficha>:<posición>. routes.js los trata como a cualquier otro.
+const rutaKey=key+'-trip-fichas',rutaId=(f,i)=>'f7:'+f.cat+':'+f.id+':'+i;
+function parada(f,i){
+ const id=rutaId(f,i),u=f.ubicaciones[i];let p=byId.get(id);
+ if(!p){p={id,x:u.x,y:u.y,pos:[206-u.y,u.x-202],poi:true,g:0,n:0,region:u.zona};byId.set(id,p);known.add(id)}
+ p.ficha=f.id;p.tipo=f.tipo;p.title=title(f);return p
+}
+const keepSolo=keepTrip;keepTrip=()=>{
+ keepSolo();const o={};
+ for(const id of stops){const p=byId.get(id);if(!p?.ficha)continue;const f=byRow.get(p.ficha);o[id]=[p.x,p.y,f?title(f):p.title,p.ficha,p.tipo]}
+ try{localStorage.setItem(rutaKey,JSON.stringify(o))}catch{}
+};
+// Lugares pendientes de una o varias categorías. Si una ficha ya está en la ruta, sus otros puntos no cuentan.
+function pendientes(rows){
+ const puestas=new Set(stops.map(id=>byId.get(id)?.ficha).filter(Boolean)),out=[];
+ for(const f of rows)if(seen(f)&&!done(f)&&!puestas.has(f.id))f.ubicaciones.forEach((u,i)=>{if((!u.origen||!stops.includes(u.origen))&&inZone65({x:u.x,y:u.y}))out.push({f,i,origen:u.origen,pos:[206-u.y,u.x-202]})});
+ return out
+}
+const ruta={
+ capas:()=>['F','M','E','L','H','I','K','J','G'].filter(id=>cats.has(id)).map(id=>[id,cats.get(id).icono+' '+cats.get(id).nombre,opts.catOn.includes(id)]),
+ // Devuelve el punto más cercano entre los marcadores dados y las categorías pedidas.
+ async cerca(desde,puntos,ids,resaltadas){
+  await Promise.all(ids.map(load));
+  const fichas=pendientes([...new Set([...ids.flatMap(i=>loaded.get(i)||[]),...(resaltadas&&pins||[])])]),tapa=new Set(fichas.map(q=>q.origen));
+  const p=near(desde,[...puntos.filter(p=>!tapa.has(p.id)),...fichas]);return p?.f?parada(p.f,p.i):p
+ },
+ nombre(p){const f=byRow.get(p.ficha);return f?title(f):p.title},tipo:p=>tipos[p.tipo]?.[0]||'Ficha',
+ completar(p){const f=byRow.get(p.ficha);return !f||done(f)||mark(()=>found,f)},
+ async preparar(p){await load(p.id.split(':')[1])},
+ // Recupera paradas compartidas en un enlace.
+ async abrir(ids){
+  for(const id of ids){
+   const m=/^f7:([A-Z]):([a-z0-9][a-z0-9-]{2,79}):(\d{1,3})$/.exec(id);if(!m||byId.has(id)||!cats.has(m[1]))continue;
+   try{await load(m[1])}catch{continue}const f=byRow.get(m[2]);if(f&&f.cat===m[1]&&seen(f)&&f.ubicaciones[+m[3]])parada(f,+m[3])
+  }
+ }
+};
 async function openId(id){
  let f=byRow.get(id);
  if(!f)for(const c of cats.values()){if(c.id==='X'||!Object.keys(c.tipos).some(t=>id.startsWith(t+'-')))continue;try{await load(c.id)}catch{return 'offline'}f=byRow.get(id);if(f)break}
  if(!f)return 'missing';if(!seen(f))return 'hidden';view=null;show(f);return 'ok'
 }
-return {open:home,help(){tab='ayuda';home()},openId,load,loadAll,clean,done,find:id=>byRow.get(id),rows:id=>loaded.get(id),pieces,zoneName,get loaded(){return [...loaded.keys()]},get size(){return datos.categorias.reduce((n,c)=>n+c.fichas,0)}}
+return {ruta,open:home,help(){tab='ayuda';home()},openId,load,loadAll,clean,done,find:id=>byRow.get(id),rows:id=>loaded.get(id),pieces,zoneName,get loaded(){return [...loaded.keys()]},get size(){return datos.categorias.reduce((n,c)=>n+c.fichas,0)}}
 })();

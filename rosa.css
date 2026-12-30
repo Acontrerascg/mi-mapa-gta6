@@ -420,3 +420,11 @@ dialog .switch small,dialog .poi6 small,.cats66 button small,dialog .family6 sma
 #hola7{max-width:440px;text-align:center}#hola7 h2{font-size:30px;margin:6px 0 10px}#hola7>p{margin:10px auto}.caps7{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:18px 0 12px}.caps7 button{min-height:58px;font:700 25px/1 var(--t1);padding:0}
 #hola7 footer{border-top:1px solid #ffffff1f;margin-top:16px;padding-top:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;text-align:left}#hola7 footer small{font-size:13px}#hola7 footer button{min-height:44px;flex:none}
 #aviso7 p{line-height:1.5}.acerca7{margin-top:22px}.borrar7 input{width:100%}
+
+/* La difuminación de iOS 26 baja unos 20 px más que la barra de estado: la cabecera queda debajo. */
+#franja7{display:none}.ios7{--top:max(22px,calc(env(safe-area-inset-top,0px)*1.4))}
+.franja7 #franja7{display:block;position:fixed;inset:0 0 auto;height:12px;background:#291526;z-index:1200;pointer-events:none}
+@media(orientation:landscape){.ios7{--top:max(14px,calc(env(safe-area-inset-top,0px) + 10px))}}
+.near7{width:100%;margin:0 0 8px}
+.media67.hero.chica{aspect-ratio:auto;height:300px}.media67.hero.chica::before{content:"";position:absolute;inset:-30px;background:var(--foto) center/cover;filter:blur(22px) brightness(.55)}.media67.hero.chica>i{opacity:0}
+.media67.hero.chica img{inset:14px 0 auto;margin:auto;width:min(var(--ancho),94%);height:auto;max-height:244px;object-fit:contain;border-radius:14px;box-shadow:0 8px 26px #0007}.media67.hero.chica img~small{background:none;text-align:center;padding:0 14px 11px}
