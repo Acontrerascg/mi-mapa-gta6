@@ -24,7 +24,7 @@ Apariencia → Intensidad del azul tiene Original, Realzado (inicial) y Fuerte. 
 
 ## Guía
 
-El botón Guía abre tres pestañas. **Catálogo** tiene 8.101 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos; la ropa, los accesorios, las armas y parte de los vehículos muestran la imagen del artículo enlazada desde GTA6Help, y otras fichas una captura comunitaria de Open GTA 6 Map. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
+El botón Guía abre tres pestañas. **Catálogo** tiene 8.104 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos; la ropa, los accesorios, las armas y parte de los vehículos muestran la imagen del artículo enlazada desde GTA6Help, y otras fichas una captura comunitaria de Open GTA 6 Map. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
 
 El avance y los favoritos usan el guardado de siempre: entran en Exportar, Restaurar y Supabase con el prefijo `cat:`. Si una ficha equivale a un marcador del mapa, ambos comparten estado. Las cartas repetidas cuentan una vez.
 
@@ -32,7 +32,17 @@ La carpeta `qa/` está en el kit de entrega, no en el repositorio. Para cargar o
 
 ## Build
 
-Build arma carros, armas y outfits con piezas, precio y tiendas. Los datos están en `datos-build.json` y el código en `build.js`. Usa la ventana, el mapa y las rutas de la Guía. Los builds se guardan como notas `cat:build-…` dentro del progreso de siempre, así que viajan en Exportar, Restaurar y Supabase sin cambios en `cloud.js` ni en `supabase.sql`. Lo que no tiene precio o tienda publicada se muestra como pendiente.
+Build arma carros, armas y outfits con piezas, precio y tiendas. Los datos están en `datos-build.json` y `datos-taller.json` (menú del taller por carro), y el código en `build.js`. Usa la ventana, el mapa y las rutas de la Guía. Los builds se guardan como notas `cat:build-…` dentro del progreso de siempre, así que viajan en Exportar, Restaurar y Supabase sin cambios en `cloud.js` ni en `supabase.sql`. Lo que no tiene precio o tienda publicada se muestra como pendiente.
+
+**Estadísticas.** `datos-stats.json` tiene las barras de cada carro y arma con los nombres del juego, y cuánto cambia cada pieza. Lo leído en el juego sale tal cual; lo calculado lleva «≈ Estimado».
+
+**Outfits propios.** Se guardan con la base `mi-outfit-jason` o `mi-outfit-lucia` y, en cada ranura, `ficha#color`. Los colores salen de `datos-c-estilo.json` y el surtido confirmado de cada tienda de `datos-sucursales.json`. GTAFits solo se enlaza: sus términos no permiten copiar datos.
+
+**Por confirmar.** Las opciones sin comprobar se pueden usar, siempre con su marca. La lista completa está en `pendientes.json` y `PENDIENTES.md` explica cómo completarla.
+
+## Spoilers
+
+Tres niveles, en la Guía y en Ajustes. **Extremo** oculta lo de capítulos posteriores y lo que no tiene capítulo confirmado. **Balanceado**, el recomendado y el inicial, oculta solo lo confirmado para después. **Ver todo** no oculta nada. El nivel sale de `opts.chapter` y `opts.catUnknown`, sin claves nuevas de guardado.
 
 ## Volver
 
@@ -53,6 +63,12 @@ Ajustes → Idioma cambia entre español e inglés. `idioma.js` sustituye los te
 ## Zonas, ruta, enlaces y cuenta
 
 `extras.js` añade el filtro por ciudad o barrio (límites aproximados), pendientes y completados con ✓ o en gris, la ruta con orden óptimo por vías, los enlaces para compartir y el formulario Crear cuenta. Para que el registro funcione, en Supabase hay que permitir registros por correo y añadir la dirección del sitio en Authentication → URL Configuration. Mantén activas las políticas de supabase.sql.
+
+## Calles y estilos
+
+Las calles se trazan a partir de los mosaicos de GTADB y se guardan en `index.html` por tipo: autopista, avenida, calle, camino y sendero. La ruta usa esa misma red y nunca dibuja un tramo que no sea una calle; si un lugar no tiene calle cerca, lo dice. No hay datos de sentido único ni de tráfico.
+
+Hay cuatro estilos: Game Style (también sustituye a Día), Noche, Leonida Sunset y OLED.
 
 ## Guardado y nube
 

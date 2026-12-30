@@ -1,4 +1,4 @@
-/* My Leonida · catalogo.js · revision 8.0.0
+/* My Leonida · catalogo.js · revision 8.1.0
    Catálogo por categorías, cargadas solo al abrirlas. El progreso usa el mismo guardado del
    mapa (encontrados y favoritos), así que entra en la copia, en Restaurar y en Supabase.
    Una ficha enlazada con un marcador existente comparte su estado y nunca lo duplica. */
@@ -13,8 +13,13 @@ const libre=new Set(['carro','moto','barco','aereo','arma','accesorio']);
 const dataKey=key+'-catalogo-fichas-v1',oldKey=key+'-catalogo-v1',LIMIT=2500000;
 const datos=typeof catalogoDatos==='object'&&Array.isArray(catalogoDatos.categorias)?catalogoDatos:{categorias:[],origenes:{}};
 const cats=new Map(datos.categorias.map(c=>[c.id,c])),loaded=new Map(),waiting=new Map(),byRow=new Map(),byOrigin=new Map(),units=new Map();
-// Los nombres se ven de entrada. Quien quiera, los oculta desde el catálogo o Ajustes.
-if(opts.catNames!==2||!['mask','show'].includes(opts.catUnknown)){opts.catUnknown='show';opts.catNames=2}
+// Nivel de spoilers: sale del capítulo y de catUnknown, sin ajustes nuevos. Todos empiezan en Balanceado, el recomendado.
+if(opts.catNames!==3||!['mask','show'].includes(opts.catUnknown)){opts.catUnknown='show';opts.catNames=3}
+const niveles7=[
+ ['extremo','🔒','Extremo','Oculta lo de capítulos más adelante del tuyo y también todo lo que no tiene capítulo confirmado. Puede tapar cosas que no son spoilers y deja menos puntos en el mapa.'],
+ ['balanceado','⚖️','Balanceado','Oculta solo lo confirmado para capítulos más adelante del tuyo. Lo que no tiene capítulo confirmado se ve.'],
+ ['todo','👁️','Ver todo','No oculta nada, aunque sea de capítulos que no has jugado.']],
+ nivel7=()=>opts.chapter===0?'todo':opts.catUnknown==='mask'?'extremo':'balanceado';
 const text=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const https=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}};
 const zoneCache=new Map();
@@ -132,8 +137,8 @@ const revealed=new Set(),abiertos7=new Set(),conVelo=f=>f.obtener.length>0&&(f.t
 const future=f=>opts.chapter!==0&&f.capitulo!==null&&f.capitulo>opts.chapter;
 const unknown=f=>f.capitulo===null;
 const seen=f=>!future(f);
-// Sin capítulo no quiere decir spoiler: solo se tapa lo que la propia ficha liga a la historia.
-const masked=f=>unknown(f)&&opts.catUnknown==='mask'&&f.historia===1&&!revealed.has(f.id);
+// Sin capítulo no quiere decir spoiler: solo se tapa en el nivel Extremo.
+const masked=f=>unknown(f)&&nivel7()==='extremo'&&!revealed.has(f.id);
 const title=f=>masked(f)?tipos[f.tipo][0]+' · nombre oculto':f.nombre;
 const where=f=>f.ubicaciones.length?[...new Set(f.ubicaciones.map(u=>zoneName(u)||u.zona||'Leonida'))]:[];
 
@@ -331,7 +336,7 @@ const ayudas=[
   ['dot:#19e3c5','Confirmado','Lo respalda Rockstar o dos fuentes distintas.'],
   ['dot:#ffc861','Probable','Viene de una buena fuente, sin segunda confirmación.'],
   ['dot:#ff8d8d','Sin confirmar','Dato dudoso. Tómalo como una pista.'],
-  ['🔒','Ocultar spoilers','Tapa nombres y fotos que podrían contar la historia. Es muy extremo; recomendado: apagado.']]],
+  ['🔒','Ocultar spoilers','Extremo tapa también lo que no tiene capítulo confirmado. Balanceado, el recomendado, solo lo confirmado para después de tu capítulo. Ver todo no oculta nada.']]],
  ['🏙️','Los botones de la vista 3D',[
   ['2D','Interruptor 2D y 3D','Toca 2D para volver al mapa normal en el mismo lugar.'],
   ['🚁','Helipuertos','Muestra las H y los helicópteros que se han visto ahí.'],
@@ -380,7 +385,7 @@ function home(){
  const find=el('input','');find.type='search';find.placeholder='Buscar en toda la guía';find.setAttribute('aria-label','Buscar en toda la guía');d.append(find);
  const run=()=>{if(find.value.trim().length>1){view={...fresh('*'),q:find.value.trim()};list()}};
  let wait;find.oninput=()=>{clearTimeout(wait);wait=setTimeout(()=>{if(d.contains(find))run()},450)};find.onkeydown=e=>{if(e.key==='Enter'){clearTimeout(wait);run()}};
- d.append(veil(true));
+ d.append(spoilers7(()=>{const y=d.scrollTop;home();d.scrollTop=y}));
  const row=el('div','','row');d.append(row);
  btn('★ Favoritos',()=>{view={...fresh('*'),estado:'favoritos'};list()},row,'');btn('⚠ Perdibles',()=>{view={...fresh('*'),estado:'perdibles'};list()},row,'');btn('◆ Ultimate',()=>{view={...fresh('*'),estado:'ultimate'};list()},row,'');
  // Todas las categorías pesan igual y se reparten en cuatro secciones.
@@ -400,7 +405,7 @@ function home(){
  const box=el('section','','zone65');d.append(box);box.append(el('h3','Tu capítulo'));
  {
   const g=el('div','','caps7 caps73');g.setAttribute('role','group');g.setAttribute('aria-label','Tu capítulo');box.append(g);
-  for(const c of [1,2,3,4,5,0]){const b=btn(c?String(c):'Todos',()=>{opts.chapter=c;applyFilters();clearTrip();const y=d.scrollTop;home();d.scrollTop=y},g,'');b.setAttribute('aria-pressed',opts.chapter===c);if(c)b.setAttribute('aria-label','Capítulo '+c)}
+  for(const c of [1,2,3,4,5,0]){const b=btn(c?String(c):'Todos',()=>{if(opts.chapter)opts.capAnt=opts.chapter;opts.chapter=c;applyFilters();clearTrip();const y=d.scrollTop;home();d.scrollTop=y},g,'');b.setAttribute('aria-pressed',opts.chapter===c);if(c)b.setAttribute('aria-label','Capítulo '+c)}
   const all=[...cats.values()].filter(c=>c.id!=='X'),sum=(a,b)=>all.reduce((n,c)=>n+(c.capitulos||[]).slice(a,b).reduce((x,y)=>x+y,0),0),sin=all.reduce((n,c)=>n+c.sinCapitulo,0),N=n=>n.toLocaleString('es');
   if(opts.chapter){
    const u=el('ul','','cuentaCap7');box.append(u);
@@ -427,7 +432,7 @@ async function list(){
  let wait;find.oninput=()=>{clearTimeout(wait);wait=setTimeout(()=>{v.q=find.value;v.limit=40;draw()},140)};
  const chips=el('div','','qualityOptions62');chips.setAttribute('role','group');chips.setAttribute('aria-label','Estado');d.append(chips);
  for(const [k,t] of [['todos','Todos'],['faltan','Faltan'],['tengo','Hechos'],['favoritos','★'],['perdibles','⚠'],['ultimate','◆']]){const b=btn(t,()=>{v.estado=k;v.limit=40;draw()},chips,'');b.dataset.k=k;if(t.length===1)b.setAttribute('aria-label',{favoritos:'Favoritos',perdibles:'Perdibles',ultimate:'Edición Ultimate'}[k])}
- if(all.some(f=>f.historia===1))d.append(veil(()=>{v.limit=40;draw()}));
+ if(all.some(unknown)||all.length>open.length)d.append(spoilers7(()=>{v.limit=40;list()}));
  const more=el('details','','family6'),sum=el('summary','Filtros');more.append(sum);d.append(more);more.open=!!((v.tipo||v.serie&&id!=='K')&&!v.nombre||v.zona||v.conf);
  const tally=(rows,fn)=>{const m=new Map();for(const f of rows)for(const k of fn(f))m.set(k,(m.get(k)||0)+1);return m};
  function choose(label,prop,entries){
@@ -542,13 +547,23 @@ function padList(){
 const ultimate=f=>!/ultimate/i.test(f.exclusivo||'')?'':/sin afirmar/.test(f.exclusivo)?'Incluido con la edición Ultimate. La fuente no confirma que sea exclusivo.':'Exclusivo de la edición Ultimate.';
 for(const p of locations)if(p.edition==='ultimate'||p.title&&/rideout customs|one.eyed willie|sara.s unisex|stock 305|goodtime gear|illegal goods store/i.test(p.title))p.hint='Exclusivo de la edición Ultimate'+(p.region?' · '+p.region:'');
 // Hueco de foto. Mientras no haya una con permiso, muestra el icono del tipo.
-const veilSet=v=>{opts.catUnknown=v?'mask':'show';revealed.clear();storePrefs();drawPins()};
-function veil(info){
- const s=el('section','','veil7'),l=el('label','','switch veil67'),i=el('input',''),n=el('span','Ocultar spoilers'),e=el('small',''),k=el('i','');i.type='checkbox';i.setAttribute('role','switch');k.setAttribute('aria-hidden','true');
- const ver=()=>{i.checked=opts.catUnknown==='mask';k.textContent=i.checked?'🔒':'👁️';e.textContent=i.checked?'Encendido':'Apagado'};
- i.onchange=()=>{veilSet(i.checked);ver();if(info!==true)info?.()};ver();l.append(k,n,e,i);s.append(l);
- if(info===true){const p=el('p','Tapa solo las fichas ligadas a la historia sin capítulo conocido. Lo demás se ve siempre.');s.append(p)}
- return s
+function ponerNivel7(n){
+ const antes=nivel7();if(n===antes)return;
+ if(opts.chapter)opts.capAnt=opts.chapter;
+ if(n==='todo')opts.catUnknown='show';else{opts.catUnknown=n==='extremo'?'mask':'show';if(!opts.chapter)opts.chapter=[1,2,3,4,5].includes(opts.capAnt)?opts.capAnt:3}
+ if(n==='todo')opts.chapter=0;revealed.clear();if(n==='todo'||antes==='todo')clearTrip();applyFilters();drawPins()
+}
+// El mismo control en la Guía, en cada lista y en Ajustes: las tres opciones, cada una con lo que hace.
+let abiertoNivel7=false;
+function spoilers7(al,fijo){
+ const s=el(fijo?'section':'details','','niveles7'),hoy=niveles7.find(n=>n[0]===nivel7());
+ if(fijo)s.append(el('h3','Spoilers'));else{const h=el('summary',''),i=el('i',hoy[1]);i.setAttribute('aria-hidden','true');h.append(i,el('span','Spoilers'),el('small',hoy[2]));s.append(h);s.open=abiertoNivel7;s.ontoggle=()=>abiertoNivel7=s.open}
+ const g=el('div','');g.setAttribute('role','radiogroup');g.setAttribute('aria-label','Nivel de spoilers');s.append(g);const grupo='nivel7'+(fijo?'a':'b');
+ for(const [k,i,n,t] of niveles7){
+  const l=el('label',''),r=el('input',''),x=el('span',''),b=el('b',i+' '+n);r.type='radio';r.name=grupo;r.value=k;r.checked=k===hoy[0];r.onchange=()=>{ponerNivel7(k);al?.()};
+  if(k==='balanceado')b.append(el('em','Recomendado'));x.append(b,el('small',t));l.append(r,x);g.append(l)
+ }
+ g.append(el('p',opts.chapter?'Tu capítulo ahora: '+opts.chapter+'.':'Sin capítulo elegido: se muestra todo.'));return s
 }
 // Imagen del artículo en su fuente: se muestra desde allí, no se copia al sitio.
 const articulo=f=>(f=>f&&GH+f)(extra67.a[f.id]||extra67.b[f.id])||f.ver?.map(v=>v[0]).find(u=>/^https:\/\/gta6help\.com\/images\/[\w./-]+\.(webp|png|jpe?g)$/.test(u))||'';
@@ -638,42 +653,95 @@ function deCadena(p,ya){
  for(const k of claves)for(const f of porNombre7.get(k)||[])if(!va.has(f.id)&&!(k==='ammunation'&&/ampliado/.test(f.tienda)&&!seisArmas7.has(p.id))){va.add(f.id);out.push(f)}
  return out
 }
-function enLugar(nombre,rows,atras,desde=rows.length){
+function enLugar(nombre,rows,atras,desde=rows.length,surtido=null){
  let hasta=50,y=0;
  const pintar=()=>{
-  view=null;top(nombre,atras);d.rehacer7=()=>{const s=y;pintar();y=s};const box=el('div','','list65'),fotos=el('p','','credit66 fotos7');fotos.lang='en';d.append(box,fotos);let k=0;
+  view=null;top(nombre,atras);d.rehacer7=()=>{const s=y;pintar();y=s};const box=el('div','','list65'),fotos=el('p','','credit66 fotos7');fotos.lang='en';if(surtido&&desde){const s=el('p','','cadena7');s.append(el('b','✓ Confirmado en esta sucursal'),el('small','Prendas y colores vistos en esta tienda del mapa.'));d.append(s)}d.append(box,fotos);let k=0;
   const add=()=>{
-   for(;k<Math.min(hasta,rows.length);k++){const r=rows[k];if(k===desde){const s=el('p','','cadena7');s.append(el('b',desde?'También las vende esta cadena':'Las vende esta cadena'),el('small','Las fuentes no confirman que estén en esta sucursal.'));box.append(s)}const b=btn('',()=>{if(r.abrir){d.close();r.abrir();return}y=d.scrollTop;show(r,pintar)},box);b.append(mini(r),el('span',title(r)),el('small',masked(r)?'':[r.clase||tipos[r.tipo][0],r.tienda&&r.precio,cuantos7(r)].filter(Boolean).join(' · ')))}
+   for(;k<Math.min(hasta,rows.length);k++){const r=rows[k];if(k===desde){const s=el('p','','cadena7');s.append(el('b',desde?'También las vende esta cadena':'Las vende esta cadena'),el('small','Las fuentes no confirman que estén en esta sucursal.'));box.append(s)}
+    const aqui=surtido?.vars.get(r),b=btn('',()=>{if(r.abrir){d.close();r.abrir();return}y=d.scrollTop;if(aqui?.length)desde7={id:r.id,vars:aqui};show(r,pintar)},box);
+    let nota=[r.clase||tipos[r.tipo][0],r.tienda&&r.precio,cuantos7(r)];
+    if(aqui?.length&&r.var){const p=aqui.map(n=>r.var[n]?.[1]).filter(p=>p!=null),lo=Math.min(...p),hi=Math.max(...p);nota=[r.clase,p.length?lo===hi?dinero7(lo):dinero7(lo)+'–'+dinero7(hi):'Precio por confirmar',aqui.length+' de '+r.var.length+' colores']}
+    b.append(mini(r,aqui),el('span',title(r)),el('small',masked(r)?'':nota.filter(Boolean).join(' · ')))}
+   if(surtido?.otros.length&&k>=rows.length&&!box.querySelector('.otros7')){const s=el('details','','family6 otros7'),u=el('ul','');u.translate=false;for(const n of surtido.otros)u.append(el('li',n));s.append(el('summary','También aquí, sin ficha todavía · '+surtido.otros.length),u);box.append(s)}
    if(k<rows.length){const b=btn('Ver más · '+(rows.length-k),()=>{b.remove();hasta+=50;add()},box)}
    creditoFotos(fotos,rows.slice(0,k))
   };add();d.scrollTop=y
  };pintar()
 }
-function mini(f){
- const i=el('i','','mini7'),q=!masked(f)&&imagenes(f)[0];i.setAttribute('aria-hidden','true');i.append(el('span',tipos[f.tipo][1]));
+function mini(f,vars){
+ const i=el('i','','mini7'),v=vars?.length&&variante7(f,vars[0]),q=!masked(f)&&(v?.foto?[v.foto,'GTA6Help',1]:imagenes(f)[0]);i.setAttribute('aria-hidden','true');i.append(el('span',tipos[f.tipo][1]));
  if(q){const g=new Image();g.alt='';g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onload=()=>i.classList.add(q[2]?'pieza':'foto');g.onerror=()=>g.remove();g.src=q[0];i.append(g)}
  if(done(f))i.append(el('b','✓'));return i
 }
-// Colores de una prenda. Si no están todos, lo dice y enlaza a la página que los reúne: una sola foto no es el único modelo.
+// Colores y variantes de una prenda. Cada una trae su foto, precio, personaje, tienda, conjunto y forma de conseguirla.
+// Fila de «var»: nombre, precio, foto (vacía si sale del nombre), tiendas, J o L si es de uno solo, conjunto, cómo se consigue, precio de Jason si cambia.
 const prenda7=f=>/\/clothing\/items\/([a-z0-9-]+)\//.exec(f.ver?.[0]?.[0]||'')?.[1]||'';
 const cuantos7=f=>f.varTodo?(f.var.length===1?'1 color':f.var.length+' colores'):prenda7(f)&&/–/.test(f.precio||'')?'varios colores':'';
+const slug7=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[',&’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const variante7=(f,n)=>{
+ const v=f.var?.[n];if(!v)return null;const [nombre,precio,a='',tiendas='',q='',conjunto='',como='',jason=null]=v,k=prenda7(f);
+ return {n,nombre,precio,foto:k?GH+'clothing/items/'+k+'/'+(a||slug7(nombre))+'.webp':'',tiendas:tiendas?tiendas.split(' · '):[],quien:q==='J'?'Jason':q==='L'?'Lucia':/^(Jason|Lucia)$/.test(f.exclusivo||'')?f.exclusivo:'Jason y Lucia',conjunto,como,jason}
+};
+const dinero7=n=>'$'+n.toLocaleString('en-US');
+const precioVar7=v=>v.precio===null?v.conjunto?'Con conjunto':v.como&&!/por confirmar/i.test(v.como)?'No se vende':'Precio por confirmar':dinero7(v.precio)+(v.jason?' · Jason '+dinero7(v.jason):'');
+// La variante elegida de cada prenda se recuerda mientras la app está abierta: así volver de otra pantalla la conserva.
+const elegida7=new Map();let desde7=null;
 function colores7(f){
- const k=prenda7(f);if(!k)return;const varios=f.varTodo||/–/.test(f.precio||'');
- if(f.var){
-  const hero=d.querySelector('.media67.hero img');
-  d.append(el('h3',f.varTodo?'Colores · '+f.var.length:'Algunos colores'));const g=el('div','','colores7');d.append(g);
-  for(const [n,p,a,t] of f.var){
-   const c=el('button',''),m=new Image();m.alt=n;m.loading='lazy';m.decoding='async';m.referrerPolicy='no-referrer';m.onerror=()=>m.remove();m.src=GH+'clothing/items/'+k+'/'+a+'.webp';
-   const q=el('span','','texto7'),b=el('b',n);b.translate=false;q.append(b,el('span',p===null?'Sin precio':'$'+p.toLocaleString('en-US')));if(t){const s=el('small',t);s.translate=false;q.append(s)}c.type='button';c.setAttribute('aria-pressed',!!hero&&hero.src===m.src);c.onclick=()=>{const w=d.querySelector('.media67.hero');let h=w?.querySelector('img');if(w&&!h){h=new Image();h.decoding='async';h.referrerPolicy='no-referrer';w.append(h)}if(h){h.onerror=null;h.src=m.src;h.alt=f.nombre+' · '+n}for(const x of g.children)x.setAttribute('aria-pressed',x===c);d.querySelector('.media67.hero')?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};c.append(m,q);g.append(c)
+ const k=prenda7(f);
+ if(!f.varTodo||!f.var?.length){
+  if(!k)return false;if(/–/.test(f.precio||''))d.append(el('p','Hay más colores de los que se ven aquí. El precio cambia según el color.'));
+  const a=el('a','Ver todos los colores en GTA6Help ↗','enlace7');a.href='https://gta6help.com/clothing/'+k+'/';a.target='_blank';a.rel='noopener noreferrer';d.append(a);return false
+ }
+ const todas=f.var.map((_,n)=>variante7(f,n)),aqui=desde7?.id===f.id?desde7:null,tiendas=[...new Set(todas.flatMap(v=>v.tiendas))].sort((a,b)=>a.localeCompare(b));
+ const base=(f.ver?.[0]?.[0]||'').split('/').pop();
+ let filtro=aqui?'aqui':'',n=elegida7.get(f.id);if(n===undefined||n>=todas.length)n=aqui?aqui.vars[0]:Math.max(0,todas.findIndex(v=>v.foto.endsWith('/'+base)));
+ if(aqui&&!aqui.vars.includes(n))n=aqui.vars[0];
+ const caja=el('section','','variante7');caja.setAttribute('role','status');caja.setAttribute('aria-label','Color elegido');d.append(caja);
+ d.append(el('h3','Colores · '+todas.length));
+ const chips=el('div','','qualityOptions62 filtros7');chips.setAttribute('role','group');chips.setAttribute('aria-label','Tiendas');
+ const poner=(k,t,propio)=>{const b=btn(t,()=>{filtro=k;pintar()},chips,'');b.dataset.k=k;b.translate=!propio};
+ if(aqui||tiendas.length>1){poner('','Todos');if(aqui)poner('aqui','En esta sucursal · '+aqui.vars.length);if(tiendas.length>1)for(const t of tiendas)poner(t,t,true);d.append(chips)}
+ const g=el('div','','colores7');d.append(g);
+ const foto=v=>{const w=d.querySelector('.media67.hero');if(!w||!v.foto)return;let h=w.querySelector('img');if(!h){h=new Image();h.decoding='async';h.referrerPolicy='no-referrer';w.append(h)}w.classList.add('pieza');if(h.src!==v.foto){h.onerror=()=>h.removeAttribute('src');h.src=v.foto}h.alt=f.nombre+' · '+v.nombre};
+ function elegir(i,mover){
+  n=i;elegida7.set(f.id,n);const v=todas[n];foto(v);caja.replaceChildren();
+  const nom=el('b',v.nombre),pre=el('strong',precioVar7(v));nom.translate=false;caja.append(nom,pre);
+  const fila=(a,b,propio)=>{const p=el('p',''),x=el('span',b);if(propio)x.translate=false;p.append(el('b',a+': '),x);caja.append(p)};
+  fila('Personaje',v.quien);
+  if(v.tiendas.length)fila('Tienda',v.tiendas.join(', '),true);else if(!v.como&&!v.conjunto)fila('Tienda','Por confirmar');
+  if(v.conjunto==='1')fila('Conjunto','Solo se vende con el conjunto completo');else if(v.conjunto)fila('Conjunto',v.conjunto,true);
+  if(v.como)fila('Cómo conseguirla',v.como);
+  if(aqui)caja.append(el('p',aqui.vars.includes(n)?'✓ Confirmado en esta sucursal':'Este color no consta en esta sucursal.',aqui.vars.includes(n)?'si7':'no7'));
+  const w=btn('👕 Usar en un outfit',()=>build7.usar(f,n,()=>show(f,volver)),caja,'');w.className='usar7';
+  for(const x of g.children)x.setAttribute('aria-pressed',+x.dataset.n===n);
+  if(mover)d.querySelector('.media67.hero')?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+ }
+ function pintar(){
+  for(const b of chips.children)b.setAttribute('aria-pressed',b.dataset.k===filtro);
+  g.replaceChildren();const ver=todas.filter(v=>!filtro||(filtro==='aqui'?aqui.vars.includes(v.n):v.tiendas.includes(filtro)));
+  for(const v of ver){
+   const c=el('button',''),q=el('span','','texto7'),b=el('b',v.nombre);b.translate=false;c.type='button';c.dataset.n=v.n;
+   if(v.foto){const m=new Image();m.alt=v.nombre;m.loading='lazy';m.decoding='async';m.referrerPolicy='no-referrer';m.onerror=()=>m.remove();m.src=v.foto;c.append(m)}
+   q.append(b,el('span',precioVar7(v)));if(v.tiendas.length){const s=el('small',v.tiendas.join(', '));s.translate=false;q.append(s)}
+   if(aqui&&filtro!=='aqui'&&aqui.vars.includes(v.n))q.append(el('small','✓ En esta sucursal'));
+   c.onclick=()=>elegir(v.n,true);c.append(q);g.append(c)
   }
+  elegir(ver.length&&!ver.some(v=>v.n===n)?ver[0].n:n)
  }
- if(!f.varTodo){
-  if(varios||f.var)d.append(el('p','Hay más colores de los que se ven aquí. El precio cambia según el color.'));
-  const a=el('a','Ver todos los colores en GTA6Help ↗','enlace7');a.href='https://gta6help.com/clothing/'+k+'/';a.target='_blank';a.rel='noopener noreferrer';d.append(a)
- }
+ pintar();return true
+}
+// Surtido confirmado por sucursal (datos-sucursales.json): qué prenda y qué colores hay en cada tienda del mapa.
+let surtido7=null;
+const conSurtido7=new Set(datos.sucursales?.puntos||[]);
+const cargarSurtido7=()=>surtido7?Promise.resolve(surtido7):fetch('./datos-sucursales.json?h='+datos.sucursales.hash).then(r=>{if(!r.ok)throw Error('sucursales');return r.json()}).then(o=>{if(o.v!==1)throw Error('sucursales');return surtido7=o});
+function enSucursal7(id){
+ const i=surtido7?.p[id],c=loaded.get('C');if(i===undefined||!c)return null;const vars=new Map();
+ for(const [n,...v] of surtido7.i[i][0])if(c[n])vars.set(c[n],v.map(x=>x-1));return {vars,otros:surtido7.i[i][1]}
 }
 function show(f,from){
  if(show.id!==f.id){show.id=f.id;detalle7=false}
+ if(desde7?.id!==f.id)desde7=null;
  volver=from||null;
  if(view&&d.querySelector('.list65'))view.y=d.scrollTop;
  top(title(f),volver||back);d.rehacer7=()=>show(f,from);
@@ -693,7 +761,7 @@ function show(f,from){
  btn(fav?'★ Favorito':'☆ Favorito',()=>{if(mark(()=>favorites,f))show(f,volver)},row,'').setAttribute('aria-pressed',fav);
  const same=units.get(f.unit);if(same.length>1)d.append(el('p',(ok?'Ya tienes esta pieza. ':'')+'Tiene '+same.length+' ubicaciones conocidas y cuenta una sola vez.'));
  if(f.descripcion)d.append(el('p',f.descripcion));
- if(f.exclusivo&&f.exclusivo.replace(/[·,]?\s*ultimate edition.*$/i,'').trim())line('Exclusivo',f.exclusivo.replace(/[·,]?\s*ultimate edition.*$/i,'').trim());colores7(f);line('Tienda o taller',f.tienda);line('Precio',f.precio);line('Se activa',f.activador);line('Edificio',f.edificio);line('Acceso',f.acceso);
+ if(f.exclusivo&&f.exclusivo.replace(/[·,]?\s*ultimate edition.*$/i,'').trim())line('Exclusivo',f.exclusivo.replace(/[·,]?\s*ultimate edition.*$/i,'').trim());if(!colores7(f)){line('Tienda o taller',f.tienda);line('Precio',f.precio)}line('Se activa',f.activador);line('Edificio',f.edificio);line('Acceso',f.acceso);
  // Encuentros que en realidad abren una misión escondida, y al revés.
  const inicia=datos.inicia||{},ir=async(id,cat)=>{try{await load(cat);const g=byRow.get(id);if(g)show(g,()=>show(f,from))}catch{}};
  if(inicia[f.id]){d.append(el('p','🗝️ Forma parte de una misión escondida, no es solo un encuentro aleatorio.','ultimate67'));btn('Ver misión escondida',()=>ir(inicia[f.id],'M'),d,'wide5')}
@@ -749,7 +817,7 @@ function show(f,from){
 }
 function manage(box){
  const p=el('p','Cada categoría se guarda al abrirla. Guarda todo si vas a estar sin conexión.');p.setAttribute('role','status');box.append(p);
- btn('Guardar todo el catálogo',async e=>{const b=e.currentTarget;b.disabled=true;p.textContent='Guardando…';try{await Promise.all([loadAll(),loadExtra()]);p.textContent='Catálogo completo guardado en este dispositivo.'}catch{p.textContent='No se pudo guardar todo. Revisa la conexión.'}b.disabled=false},box,'wide5');
+ btn('Guardar todo el catálogo',async e=>{const b=e.currentTarget;b.disabled=true;p.textContent='Guardando…';try{await Promise.all([loadAll(),loadExtra(),cargarSurtido7(),build7.datos()]);p.textContent='Catálogo completo guardado en este dispositivo.'}catch{p.textContent='No se pudo guardar todo. Revisa la conexión.'}b.disabled=false},box,'wide5');
  if(warn)box.append(el('p',warn));
  const file=el('input','');file.type='file';file.accept='.json,application/json';file.hidden=true;box.append(file);btn('Cargar fichas propias (JSON)',()=>file.click(),box,'wide5');
  file.onchange=async()=>{
@@ -838,12 +906,12 @@ eligible=p=>eligibleBefore(p)&&!(drawing&&(pins&&(pins.length>1||solo())||covere
 // Desde un marcador del mapa se llega a su ficha.
 const link=btn('Ver ficha del catálogo',async()=>{
  const p=chosen;link.disabled=true;
- try{for(const id of datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||[])await load(id);if(/^(clothing|footwear|haircut|tattoo|ammu-nation)-/.test(p.id))await Promise.all([load('C'),/^ammu/.test(p.id)?load('B'):0]);const aqui=(byOrigin.get(p.id)||[]).filter(seen),rows=[...aqui,...deCadena(p,aqui).filter(seen)];if(!rows.length)$('warning').textContent='No hay una ficha visible para este lugar.';else{info.close();view=null;const atras=()=>{d.close();detail(p)};if(rows.length===1)show(rows[0],atras);else enLugar(p.title,rows,atras,aqui.length)}}
+ try{for(const id of datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||[])await load(id);const surte=conSurtido7.has(p.id);if(surte||/^(clothing|footwear|haircut|tattoo|ammu-nation)-/.test(p.id))await Promise.all([load('C'),/^ammu/.test(p.id)?load('B'):0,surte?cargarSurtido7().catch(()=>0):0]);const s=surte?enSucursal7(p.id):null,propias=(byOrigin.get(p.id)||[]).filter(f=>!s||!f.varTodo),aqui=[...new Set([...(/^ammu/.test(p.id)?propias:[]),...(s?s.vars.keys():[]),...propias])].filter(seen),rows=[...aqui,...deCadena(p,aqui).filter(seen)];if(!rows.length)$('warning').textContent='No hay una ficha visible para este lugar.';else{info.close();view=null;const atras=()=>{d.close();detail(p)};if(rows.length===1&&!s?.otros.length){const v=s?.vars.get(rows[0]);if(v?.length)desde7={id:rows[0].id,vars:v};show(rows[0],atras)}else enLugar(p.title,rows,atras,aqui.length,s)}}
  catch{$('warning').textContent='No se pudo cargar el catálogo. Revisa la conexión.'}finally{link.disabled=false}
 },$('addroute').closest('.row').parentElement,'');link.id='verFicha66';$('more').before(link);
 const detailBefore=detail;detail=p=>{detailBefore(p);
  const emo=el('i',''),sign=symbols[p.g]||'📍';emo.setAttribute('aria-hidden','true');if(/\p{Extended_Pictographic}/u.test(sign))emo.textContent=sign;else if(window.rosaArtwork?.[p.g])emo.innerHTML=rosaArtwork[p.g];else emo.textContent='📍';$('kind').prepend(emo);
- link.hidden=!datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||/^L\d+$/.test(p.id)&&![32,46,47,49,51].includes(p.g)};
+ link.hidden=!conSurtido7.has(p.id)&&(!datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||/^L\d+$/.test(p.id)&&![32,46,47,49,51].includes(p.g))};
 // ---------------------------------------------------- edificios entrables ---
 // Puerta sobre cada edificio que el mapa dibuja como entrable. Señala el edificio, no la
 // puerta exacta, y no lo confirma: se deduce de la imagen.
@@ -941,5 +1009,5 @@ function marcas(){
 }
 // Lo que usa build.js: la misma ventana, las mismas fotos y el mismo resaltado en el mapa.
 const pagina=(nombre,atras)=>{view=null;top(nombre,atras);return d};
-return {pagina,mini,firmar,creditoFotos,fotos:f=>imagenes(f),resaltar:showPins,tapa,marcas,deCadena,porOrigen:id=>byOrigin.get(id)||[],elegidas:()=>!!pins||active.length>0,ruta,open:home,help(){tab='ayuda';home()},openId,load,loadAll,clean,done,find:id=>byRow.get(id),rows:id=>loaded.get(id),pieces,zoneName,get loaded(){return [...loaded.keys()]},get size(){return datos.categorias.reduce((n,c)=>n+c.fichas,0)}}
+return {pagina,surtido:enSucursal7,cargarSurtido:cargarSurtido7,spoilers7,nivel7,variante7,prenda7,mini,firmar,creditoFotos,fotos:f=>imagenes(f),resaltar:showPins,tapa,marcas,deCadena,porOrigen:id=>byOrigin.get(id)||[],elegidas:()=>!!pins||active.length>0,ruta,open:home,help(){tab='ayuda';home()},openId,load,loadAll,clean,done,find:id=>byRow.get(id),rows:id=>loaded.get(id),pieces,zoneName,get loaded(){return [...loaded.keys()]},get size(){return datos.categorias.reduce((n,c)=>n+c.fichas,0)}}
 })();

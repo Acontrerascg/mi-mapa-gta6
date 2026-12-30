@@ -1,4 +1,4 @@
-My Leonida · Licenses and credits · 8.0.0
+My Leonida · Licenses and credits · 8.1.0
 
 Copyright © 2026 Angel Contreras. Original My Leonida contributions. Third-party components
 and content remain subject to their respective licenses.
@@ -210,3 +210,8 @@ They are game images owned by Rockstar Games and are not covered by CC BY 4.0.
 Each Guide section lists its image sources at the end.
 
 compartir.jpg: own image made with the app's map (data from GTADB.ORG and Open GTA 6 Map, CC BY 4.0).
+
+Vehicle part names (datos-taller.json)
+Real Garages VI (https://github.com/korpsicle/real-garages-vi), MIT License, Copyright (c) 2026 korpsicle.
+Kerosene (https://github.com/ACDevkit/Kerosene), MIT License, Copyright (c) ACDevkit and the Kerosene contributors.
+Same MIT permission notice as above. Part prices come from community guides, listed at the end of Build.

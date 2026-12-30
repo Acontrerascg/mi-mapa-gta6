@@ -1,4 +1,4 @@
-/* My Leonida · extras.js · revision 8.0.0
+/* My Leonida · extras.js · revision 8.1.0
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
@@ -78,33 +78,110 @@ const layersBefore65=renderLayers;renderLayers=()=>{
 };
 
 // -------------------------------------------------------------- ruta ---
+// Red de vías: cada vértice compartido entre dos líneas es un cruce. Un paso por debajo de la autopista no comparte vértice,
+// así que nunca se dobla donde no hay salida. Se busca por tiempo, para preferir calles y autopistas a callejones y senderos.
 const roads65=(()=>{
- let g=null;
+ let g=null;const M=32,A_PIE=1.4;                       // metros por unidad y metros por segundo a pie
+ const clases=[['highway',30],['main',17],['street',12.5],['minor',7],['trail',3.5]];
  function build(){
   if(g)return g;
-  const nodes=graph(),id=new Map(nodes.map((n,i)=>[n,i])),at=new Uint32Array(nodes.length+1);let m=0;
-  nodes.forEach((n,i)=>{at[i]=m;m+=n.edges.size});at[nodes.length]=m;
-  const to=new Uint32Array(m),cost=new Float32Array(m);let k=0;
-  for(const n of nodes)for(const q of n.edges){to[k]=id.get(q);cost[k++]=distance(n,q)}
-  return g={nodes,id,at,to,cost}
- }
- // Dijkstra con montículo sobre arreglos. Se detiene al alcanzar todas las paradas.
- function from(start,targets){
-  const {at,to,cost,nodes}=build(),D=new Float64Array(nodes.length).fill(Infinity),left=new Set(targets),hn=[],hd=[];
-  const push=(n,d)=>{let i=hn.length;while(i){const p=(i-1)>>1;if(hd[p]<=d)break;hn[i]=hn[p];hd[i]=hd[p];i=p}hn[i]=n;hd[i]=d};
-  D[start]=0;push(start,0);
-  while(hn.length&&left.size){
-   const n=hn[0],d=hd[0],ln=hn.pop(),ld=hd.pop();
-   if(hn.length){let i=0;for(;;){let c=2*i+1;if(c>=hn.length)break;if(c+1<hn.length&&hd[c+1]<hd[c])c++;if(hd[c]>=ld)break;hn[i]=hn[c];hd[i]=hd[c];i=c}hn[i]=ln;hd[i]=ld}
-   if(d>D[n])continue;left.delete(n);
-   for(let e=at[n];e<at[n+1];e++){const v=d+cost[e];if(v<D[to[e]]){D[to[e]]=v;push(to[e],v)}}
+  const usos=new Map(),clave=(x,y)=>x*131072+y,lineas=[];
+  for(const [k] of clases)for(const f of features[k])for(const [de,a] of f.rings){
+   lineas.push([k,f.at,de,a]);for(let i=de;i<a;i+=2){const c=clave(f.at[i],f.at[i+1]);usos.set(c,(usos.get(c)||0)+(i===de||i===a-2?2:1))}
   }
-  return D
+  // Tramos entre cruces. Cada tramo da dos arcos: 2n de ida y 2n+1 de vuelta.
+  const nodos=new Map(),T=[],salen=[],nodo=c=>{let n=nodos.get(c);if(n===undefined){nodos.set(c,n=nodos.size);salen.push([])}return n};
+  lineas.forEach(([k,at,de,a])=>{
+   const v=clases.findIndex(c=>c[0]===k);let ini=de,L=0;
+   for(let i=de+2;i<a;i+=2){
+    L+=Math.hypot(at[i]-at[i-2],at[i+1]-at[i-1])/100;const c=clave(at[i],at[i+1]);
+    if(usos.get(c)>1){const p=nodo(clave(at[ini],at[ini+1])),q=nodo(c),n=T.length;T.push({at,de:ini,a:i,v,L,p,q});salen[p].push(2*n);salen[q].push(2*n+1);ini=i;L=0}
+   }
+  });
+  // Zonas conectadas entre sí.
+  const zona=new Int32Array(salen.length).fill(-1),talla=[];
+  for(let n=0;n<zona.length;n++)if(zona[n]<0){const z=talla.length,pila=[n];talla.push(0);zona[n]=z;while(pila.length){const m=pila.pop();for(const e of salen[m]){const t=T[e>>1],o=e&1?t.p:t.q;talla[z]+=t.L/2;if(zona[o]<0){zona[o]=z;pila.push(o)}}}}
+  // En un cruce solo de autopista no se gira en seco: ahí un tramo pasa por encima del otro.
+  const libre=salen.map(s=>s.some(e=>T[e>>1].v));
+  const rumbo=(e,sale)=>{const {at,de,a}=T[e>>1],atras=(e&1)===1;let i,j;if(sale!==atras){i=de;j=Math.min(a,de+6)}else{i=a;j=Math.max(de,a-6)}return Math.atan2(at[j+1]-at[i+1],at[j]-at[i])};
+  // Rejilla de 4 unidades para encontrar la vía más cercana.
+  const celdas=new Map();T.forEach((t,n)=>{for(let i=t.de;i<t.a;i+=2){const x0=t.at[i],y0=t.at[i+1],x1=t.at[i+2],y1=t.at[i+3];for(let x=Math.floor(Math.min(x0,x1)/400);x<=Math.floor(Math.max(x0,x1)/400);x++)for(let y=Math.floor(Math.min(y0,y1)/400);y<=Math.floor(Math.max(y0,y1)/400);y++){const c=x*4096+y;(celdas.get(c)||celdas.set(c,[]).get(c)).push(n,i)}}});
+  return g={T,salen,zona,talla,libre,rumbo,celdas,n:nodos.size}
  }
- // Distancia por vías entre todos los puntos. Sin conexión vial cuenta el triple en línea recta.
+ // Accesos a la red desde un punto: el mejor de cada zona conectada, a 1 km como mucho.
+ function accesos(pos){
+  const {T,zona,celdas}=build(),X=(pos[1]+202)*100,Y=(206-pos[0])*100,cx=Math.floor(X/400),cy=Math.floor(Y/400),out=new Map();
+  for(let r=0;r<=8;r++){
+   for(let x=cx-r;x<=cx+r;x++)for(let y=cy-r;y<=cy+r;y++){
+    if(Math.max(Math.abs(x-cx),Math.abs(y-cy))!==r)continue;const l=celdas.get(x*4096+y);if(!l)continue;
+    for(let k=0;k<l.length;k+=2){
+     const n=l[k],i=l[k+1],t=T[n],ax=t.at[i],ay=t.at[i+1],bx=t.at[i+2]-ax,by=t.at[i+3]-ay,q=Math.max(0,Math.min(1,((X-ax)*bx+(Y-ay)*by)/(bx*bx+by*by||1))),px=ax+bx*q,py=ay+by*q,d=Math.hypot(X-px,Y-py)/100;
+     // A una autopista no se entra a pie si hay una calle cerca.
+     const peso=d+(t.v===0?3:0),z=zona[t.p],o=out.get(z);if(!o||peso<o.peso)out.set(z,{n,i,px,py,d,peso,z})
+    }
+   }
+   // Otra vuelta solo si lo encontrado aún podría mejorar.
+   if(out.size&&r>1&&Math.min(...[...out.values()].map(o=>o.peso))<(r-1)*4&&[...out.keys()].some(z=>build().talla[z]>300))break
+  }
+  // Si el punto está junto a las calles de su isla, no se salta el agua para usar las de otra.
+  const propio=Math.min(...[...out.values()].filter(o=>g.talla[o.z]>12).map(o=>o.d));for(const [z,o] of out)if(o.d>propio+6)out.delete(z);
+  for(const s of out.values()){const t=T[s.n];let L=0;for(let i=t.de;i<s.i;i+=2)L+=Math.hypot(t.at[i+2]-t.at[i],t.at[i+3]-t.at[i+1]);s.s=(L+Math.hypot(s.px-t.at[s.i],s.py-t.at[s.i+1]))/100}
+  return out
+ }
+ // Dijkstra sobre arcos con montículo. Devuelve, para cada destino, el tiempo, los metros y cómo reconstruir el camino.
+ function desde(s,fines){
+  const {T,salen,libre,rumbo}=build(),N=T.length*2,D=new Float64Array(N).fill(Infinity),K=new Float32Array(N),de=new Int32Array(N).fill(-2),fin=new Map(),hn=[],hd=[];
+  const push=(n,d)=>{let i=hn.length;while(i){const p=(i-1)>>1;if(hd[p]<=d)break;hn[i]=hn[p];hd[i]=hd[p];i=p}hn[i]=n;hd[i]=d};
+  const seg=(t,L)=>L*M/clases[t.v][1],mejor=fines.map(()=>null);let faltan=fines.length,tope=Infinity;
+  fines.forEach((f,j)=>(fin.get(f.n)||fin.set(f.n,[]).get(f.n)).push(j));
+  const llega=(j,c,k,arco)=>{if(!mejor[j]||c<mejor[j].t){if(!mejor[j])faltan--;mejor[j]={t:c,k,arco};if(!faltan)tope=Math.max(...mejor.map(m=>m.t))}};
+  const sigue=(e,d,k)=>{
+   const t=T[e>>1],n=e&1?t.p:t.q,s=salen[n],h=s.length>2&&!t.v&&!libre[n]?rumbo(e^1,true):null;
+   for(const q of s){
+    if(q===(e^1)&&s.length>1)continue;
+    if(h!==null){const g=Math.abs(((rumbo(q,true)-h)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(Math.PI-g>1.05)continue}
+    if(d<D[q]){D[q]=d;K[q]=k;de[q]=e;push(q,d)}
+   }
+  };
+  // Los arcos de salida quedan fijos: marcan el principio al reconstruir.
+  const t0=T[s.n];D[2*s.n]=D[2*s.n+1]=0;
+  for(const j of fin.get(s.n)||[]){const L=Math.abs(fines[j].s-s.s);llega(j,seg(t0,L),L,-1)}
+  sigue(2*s.n,seg(t0,t0.L-s.s),t0.L-s.s);sigue(2*s.n+1,seg(t0,s.s),s.s);
+  while(hn.length){
+   const e=hn[0],d=hd[0],ln=hn.pop(),ld=hd.pop();
+   if(hn.length){let i=0;for(;;){let c=2*i+1;if(c>=hn.length)break;if(c+1<hn.length&&hd[c+1]<hd[c])c++;if(hd[c]>=ld)break;hn[i]=hn[c];hd[i]=hd[c];i=c}hn[i]=ln;hd[i]=ld}
+   if(d>D[e])continue;if(d>tope)break;const t=T[e>>1];
+   for(const j of fin.get(e>>1)||[]){const L=e&1?t.L-fines[j].s:fines[j].s;llega(j,d+seg(t,L),K[e]+L,e)}
+   sigue(e,d+seg(t,t.L),K[e]+t.L)
+  }
+  return {mejor,de}
+ }
+ const punto=(at,i)=>[206-at[i+1]/100,at[i]/100-202],cerca=s=>[206-s.py/100,s.px/100-202];
+ function trazo(s,f,m,de){
+  const {T}=build(),out=[cerca(f)],t=T[f.n];
+  if(m.arco===-1){const [x,y]=s.s<f.s?[s,f]:[f,s],medio=[];for(let i=x.i+2;i<=y.i;i+=2)medio.push(punto(t.at,i));if(s.s<f.s)medio.reverse();return [...out,...medio,cerca(s)].reverse()}
+  let e=m.arco;if(e&1)for(let i=f.i+2;i<=t.a;i+=2)out.push(punto(t.at,i));else for(let i=f.i;i>=t.de;i-=2)out.push(punto(t.at,i));
+  for(e=de[e];e>=0;e=de[e]){
+   const q=T[e>>1],sale=e>>1===s.n&&de[e]===-2;
+   if(sale){if(e&1)for(let i=q.de;i<=s.i;i+=2)out.push(punto(q.at,i));else for(let i=q.a;i>s.i;i-=2)out.push(punto(q.at,i));break}
+   if(e&1)for(let i=q.de;i<=q.a;i+=2)out.push(punto(q.at,i));else for(let i=q.a;i>=q.de;i-=2)out.push(punto(q.at,i))
+  }
+  out.push(cerca(s));return out.reverse().filter((p,i,l)=>!i||p[0]!==l[i-1][0]||p[1]!==l[i-1][1])
+ }
+ // Tiempo y distancia entre todos los puntos. Sin calle que los una, k queda en NaN y nunca se inventa un camino.
  function matrix(points){
-  const {id}=build(),snaps=points.map(p=>snap(p)),n=snaps.map(s=>id.get(s)),walk=points.map((p,i)=>Math.hypot(p[0]-snaps[i].y,p[1]-snaps[i].x));
-  return points.map((p,i)=>{const D=from(n[i],n);return points.map((q,j)=>i===j?0:Number.isFinite(D[n[j]])?D[n[j]]+walk[i]+walk[j]:3*Math.hypot(p[0]-q[0],p[1]-q[1]))})
+  const S=points.map(accesos),n=points.length,W=points.map(()=>Array(n).fill(0)),KM=points.map(()=>Array(n).fill(NaN));
+  S.forEach((acc,i)=>{
+   KM[i][i]=0;for(let j=0;j<n;j++)if(j!==i)W[i][j]=1e7+Math.hypot(points[i][0]-points[j][0],points[i][1]-points[j][1]);
+   for(const [z,s] of acc){const js=points.map((_,j)=>j).filter(j=>j!==i&&S[j].has(z));if(!js.length)continue;const r=desde(s,js.map(j=>S[j].get(z)));
+    js.forEach((j,q)=>{const m=r.mejor[q];if(!m)return;const f=S[j].get(z),c=m.t+(s.d+f.d)*M/A_PIE;if(c<W[i][j]){W[i][j]=c;KM[i][j]=m.k+s.d+f.d}})}
+  });
+  return {W,K:KM}
+ }
+ function camino(a,b){
+  const A=accesos(a),B=accesos(b);let r=null;
+  for(const [z,s] of A){const f=B.get(z);if(!f)continue;const q=desde(s,[f]),m=q.mejor[0];if(!m)continue;const c=m.t+(s.d+f.d)*M/A_PIE;if(!r||c<r.c)r={c,s,f,m,de:q.de}}
+  return r&&{linea:trazo(r.s,r.f,r.m,r.de),pie:[r.s.d,r.f.d],largo:r.m.k,tiempo:r.m.t}
  }
  // Orden óptimo exacto (Held-Karp) para un inicio fijo y hasta 12 paradas.
  function best(M){
@@ -114,21 +191,43 @@ const roads65=(()=>{
   let s=full-1,i=0;for(let j=1;j<n;j++)if(C[s*n+j]<C[s*n+i])i=j;
   const out=[];while(i>=0){out.push(i);const q=P[s*n+i];s^=1<<i;i=q}return out.reverse()
  }
- return {matrix,best}
+ return {matrix,best,camino,red:build}
 })();
-const length65=(M,order)=>order.reduce((a,i,k)=>a+M[k?order[k-1]+1:0][i+1],0);
+const length65=(K,order)=>order.reduce((a,i,k)=>a+(K[k?order[k-1]+1:0][i+1]||0),0);
 const km65=u=>(u*32/1000).toLocaleString('es',{maximumFractionDigits:1})+' km';
 let trip65=null;
 function measure65(){
  if(!origin||!stops.length)return null;
  const tag=origin.join()+'|'+stops.join();if(trip65?.tag===tag)return trip65;
- const M=roads65.matrix([origin,...stops.map(id=>byId.get(id).pos)]),order=stops.map((_,i)=>i);
- return trip65={tag,M,total:length65(M,order),saved:0}
+ const {W,K}=roads65.matrix([origin,...stops.map(id=>byId.get(id).pos)]),order=stops.map((_,i)=>i);
+ return trip65={tag,W,K,total:length65(K,order),saved:0}
 }
 optimize=()=>{
  if(!origin||!stops.length)return;
- const {M,total}=measure65(),order=roads65.best(M);stops=order.map(i=>stops[i]);trip65=null;
+ const {W,total}=measure65(),order=roads65.best(W);stops=order.map(i=>stops[i]);trip65=null;
  const now=measure65();now.saved=Math.max(0,total-now.total)
+};
+// Más lejos de 6 unidades (unos 190 m) de una calle ya no se traza el acceso: se avisa.
+const CERCA7=6;
+drawTrip=(zoom=true)=>{
+ itinerary.clearLayers();keepTrip();if(!origin)return;
+ let pos=origin;const coords=[pos],sin=[],lejos=[];
+ const pie=(a,b)=>L.polyline([a,b],{color:'#fff3bf',weight:3,dashArray:'2 7',lineCap:'round',interactive:false,opacity:.95}).addTo(itinerary);
+ for(const id of stops){
+  const p=byId.get(id),c=roads65.camino(pos,p.pos);
+  if(!c)sin.push(name65(p));
+  else{
+   // Los accesos cortos no se dibujan: caen dentro de la propia calle o la acera.
+   if(c.pie[0]>.6&&c.pie[0]<=CERCA7)pie(pos,c.linea[0]);if(c.pie[1]>CERCA7)lejos.push(name65(p)+' ('+km65(c.pie[1])+')');else if(c.pie[1]>.6)pie(c.linea.at(-1),p.pos);
+   for(const [color,weight] of [['#5b1238',8],['#ff4d9c',5]])L.polyline(c.linea,{color,weight,interactive:false,opacity:.95,lineJoin:'round',lineCap:'round',smoothFactor:.6}).addTo(itinerary);
+   coords.push(...c.linea)
+  }
+  pos=p.pos;coords.push(pos)
+ }
+ L.circleMarker(origin,{radius:8,color:'white',fillColor:'#ef3686',fillOpacity:1,interactive:false}).addTo(itinerary);
+ if(zoom&&coords.length>1)map.fitBounds(coords,{padding:[54,75],animate:false,maxZoom:6});
+ tripMessage=[sin.length&&'Sin calle hasta: '+sin.join(', ')+'. No se dibuja ese tramo.',lejos.length&&'La calle más cercana queda lejos de: '+lejos.join(', ')+'.',!sin.length&&!lejos.length&&'Rosa: por calles y caminos. Puntos: fuera de la calle, a pie.'].filter(Boolean).join(' ');
+ if(zoom&&stops.length)message(tripMessage)
 };
 const name65=p=>p.ficha?catalogo65.ruta.nombre(p):p.title||labels[p.g]+' #'+p.n;
 showTrip=()=>{
@@ -138,7 +237,7 @@ showTrip=()=>{
  const m=origin&&stops.length?measure65():null;
  if(m){const box=el('div','','trip65'),l=el('span','Distancia aproximada'),r=el('b',km65(m.total));if(m.saved*32>50)l.append(el('small',' Ahorra '+km65(m.saved)));box.append(l,r);plan.append(box)}
  for(const [i,id] of stops.entries()){
-  const p=byId.get(id),row=el('div','','stop65'),t=el('span',(i+1)+'. '+name65(p));t.append(el('small',(p.ficha?catalogo65.ruta.tipo(p):labels[p.g])+(m?' · '+km65(m.M[i][i+1]):'')));row.append(t);plan.append(row);
+  const p=byId.get(id),row=el('div','','stop65'),t=el('span',(i+1)+'. '+name65(p));t.append(el('small',(p.ficha?catalogo65.ruta.tipo(p):labels[p.g])+(m?' · '+(Number.isNaN(m.K[i][i+1])?'sin calle hasta aquí':km65(m.K[i][i+1])):'')));row.append(t);plan.append(row);
   const tool=(s,label,fn,off)=>{const b=btn(s,fn,row,'');b.setAttribute('aria-label',label+' '+name65(p));b.disabled=!!off};
   tool('↑','Subir',()=>{[stops[i-1],stops[i]]=[stops[i],stops[i-1]];drawTrip(false);showTrip()},!i);
   tool('✓','Completar',async()=>{if(p.ficha)try{await catalogo65.ruta.preparar(p)}catch{alert('Sin conexión. No se pudo marcar esta ficha.');return}if(p.ficha?catalogo65.ruta.completar(p):found.has(id)||change(()=>found.add(id))){origin=p.pos;stops=stops.filter(s=>s!==id);drawTrip(false);showTrip()}});
@@ -167,7 +266,7 @@ showTrip=()=>{
  }
  if(stops.length)btn('Compartir ruta',()=>compartir65({ruta:stops.join('~'),...(origin?{desde:origin.map(v=>v.toFixed(2)).join('~')}:{})},'Mi ruta'),plan);
  if(stops.length||origin)btn('Borrar ruta',()=>{clearTrip();trip65=null;showTrip()},plan);
- plan.append(el('p','El orden usa la distancia por vías comunitarias. No conoce sentidos, tráfico ni pasos elevados.'))
+ plan.append(el('p','Sigue las autopistas, calles, callejones y senderos del mapa, y respeta los pasos por debajo. No conoce sentidos ni tráfico.'))
 };
 $('nav').onclick=showTrip;
 // routes.js escribe texto plano en el botón y borraba su icono: se vuelve a componer.
@@ -285,7 +384,7 @@ const settings67=settings;settings=()=>{
  settings67();const l=el('label','','switch'),i=el('input','');i.type='checkbox';i.checked=seal67.on;i.onchange=()=>seal67.set(i.checked);l.append(i,el('span','Emblema sobre el mapa'));
  const help=btn('❓ Cómo usar My Leonida',()=>{catalog.close();catalogo65.help()},results,'wide5');results.prepend(help);
  const at=[...results.children].find(e=>e.textContent.startsWith('Apariencia'));if(at)at.after(l);else results.append(l);
- const v=el('label','','switch'),k=el('input','');k.type='checkbox';k.checked=opts.catUnknown==='mask';k.onchange=()=>{opts.catUnknown=k.checked?'mask':'show';storePrefs();refresh()};const nota=el('small','Tapa solo las fichas ligadas a la historia sin capítulo conocido. Lo demás se ve siempre.');const tx=el('span','🔒 Ocultar spoilers');tx.append(nota);v.classList.add('veilSet7');v.append(k,tx);l.after(v)
+ results.querySelector('#chapter').nextElementSibling.after(catalogo65.spoilers7(()=>{const y=results.closest('dialog').scrollTop;openCatalog('settings');results.closest('dialog').scrollTop=y},true))
 };
 // ------------------------------------------------------- puntos propios ---
 // El mapa se mueve con normalidad. Para crear un punto hay que pedirlo: botón «Añadir punto»,
@@ -416,8 +515,21 @@ const settingsAntes7=settings;settings=()=>{
   for(const [k,v] of [['Author and source',enlace(autor,fuente)],['License',enlace(...licencia)],['Changes',cambios],['Copyright',aviso]]){const dd=el('dd','');dd.append(v);lista.append(el('dt',k),dd)}
  }
  more.append(el('h4','Game images'),el('p','Grand Theft Auto, its trademarks and the game images belong to Rockstar Games and Take-Two Interactive. They are not covered by these licenses. Screenshots are loaded from Open GTA 6 Map and GTA6Help.'));
- const todo=el('p','');todo.append(enlace('Full license texts',txt));more.append(todo)
+ const todo=el('p','');todo.append(enlace('Full license texts',txt));more.append(todo);
+ // Notas de cada versión: cortas y para quien usa la app.
+ const notas=el('details','','creditos7 notas7');notas.append(el('summary','Notas de versión'));box.append(notas);
+ for(const [i,[v,lineas]] of versiones7.entries()){const d=el('details',''),h=el('summary','Versión '+v);d.append(h);if(!i){d.open=true;h.append(el('small','Actual'))}const u=el('ul','');for(const l of lineas)u.append(el('li',l));d.append(u);notas.append(d)}
 };
+const versiones7=[
+ ['8.1',['Crea tu propio outfit y mira en el mapa dónde comprar cada prenda.','Todos los colores de la ropa, con su precio y su tienda.','Más opciones para personalizar carros.','Estadísticas en los builds de carros y armas.','Calles, autopistas y senderos mejor trazados, y rutas que los siguen.','Tres niveles de spoilers.','Fichas nuevas: prendas secretas y lugares nudistas.','Nuevo estilo Leonida Sunset.','Territorio más claro y preciso.']],
+ ['8.0',['Llega Build: arma carros, armas y outfits.','Barra de abajo nueva.','Más tiendas con su ropa.','Volver te deja justo donde estabas.']],
+ ['7.2',['El zoom en 3D va hacia tus dedos.','Casas con mejor forma.','Tiendas con fotos.']],
+ ['7.1',['Misiones con todos sus puntos en una sola ficha.','Marcadores en 3D.','Tú eliges cuántos nombres muestra el mapa.']],
+ ['7.0',['La Guía, con catálogo y consejos.','Español e inglés.','Tus puntos con iconos y colores.']],
+ ['6.0',['Edificios en 3D y tres niveles de calidad.','Estilo Game Style.']],
+ ['5.0',['Territorio: pinta por dónde pasaste.','Miles de lugares nuevos y búsqueda.','Diseño nuevo para el teléfono.']],
+ ['4.0',['Rutas con varias paradas.','Cuenta para guardar tu progreso.','Funciona sin conexión.']]
+];
 // Borrar la cuenta necesita la función de supabase-borrar-cuenta.sql en el proyecto.
 const cloudAntes7=cloudSettings;cloudSettings=parent=>{
  cloudAntes7(parent);if(!session)return;
@@ -447,8 +559,8 @@ function bienvenida7(){
  const t=el('h2','¿Por qué capítulo vas?');t.id='holaTitulo7';
  // Primero el idioma: al elegir otro, la página se recarga en ese idioma y vuelve a esta pregunta.
  const lengua=el('section','','lang7');lengua.append(el('h3','Idioma · Language'));options65(lengua,'Idioma',[['es','Español'],['en','English']],document.documentElement.lang==='en'||(()=>{try{return localStorage.getItem(key+'-idioma')==='en'}catch{}})()?'en':'es',v=>en7.set(v));
- hola7.replaceChildren(lengua,t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto. Los pasos de las misiones se abren solo si los tocas.'));
- const pick=(c,texto)=>{opts.chapter=c;opts.unknown=true;opts.catUnknown='show';mark('1');applyFilters();hola7.close();message(texto)};
+ hola7.replaceChildren(lengua,t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto: es el nivel Balanceado, el recomendado. En Ajustes puedes pasar a Extremo o a Ver todo. Los pasos de las misiones se abren solo si los tocas.'));
+ const pick=(c,texto)=>{if(opts.chapter)opts.capAnt=opts.chapter;opts.chapter=c;opts.unknown=true;opts.catUnknown='show';mark('1');applyFilters();hola7.close();message(texto)};
  const grid=el('div','','caps7');hola7.append(grid);
  for(const c of [1,2,3,4,5]){const b=btn(String(c),()=>pick(c,'Listo. Cámbialo en Ajustes cuando avances de capítulo.'),grid,'');b.setAttribute('aria-label','Capítulo '+c)}
  btn('Ya la terminé, mostrar todo',()=>pick(0,'Listo. Se muestra todo el mapa.'),hola7,'wide5 primary');
