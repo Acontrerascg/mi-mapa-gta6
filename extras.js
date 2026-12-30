@@ -1,4 +1,4 @@
-/* My Leonida · extras.js · revision 7.0.0
+/* My Leonida · extras.js · revision 7.1.0
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
@@ -266,7 +266,7 @@ const settings67=settings;settings=()=>{
  settings67();const l=el('label','','switch'),i=el('input','');i.type='checkbox';i.checked=seal67.on;i.onchange=()=>seal67.set(i.checked);l.append(i,el('span','Emblema sobre el mapa'));
  const help=btn('❓ Cómo usar My Leonida',()=>{catalog.close();catalogo65.help()},results,'wide5');results.prepend(help);
  const at=[...results.children].find(e=>e.textContent.startsWith('Apariencia'));if(at)at.after(l);else results.append(l);
- const v=el('label','','switch'),k=el('input','');k.type='checkbox';k.checked=opts.catUnknown==='mask';k.onchange=()=>{opts.catUnknown=k.checked?'mask':'show';storePrefs();refresh()};v.append(k,el('span','Ocultar nombres con spoilers'));l.after(v)
+ const v=el('label','','switch'),k=el('input','');k.type='checkbox';k.checked=opts.catUnknown==='mask';k.onchange=()=>{opts.catUnknown=k.checked?'mask':'show';storePrefs();refresh()};const nota=el('small','Tapa nombres y fotos que podrían contar la historia. Es muy extremo; recomendado: apagado.');const tx=el('span','🔒 Ocultar spoilers');tx.append(nota);v.classList.add('veilSet7');v.append(k,tx);l.after(v)
 };
 // ------------------------------------------------------- puntos propios ---
 // El mapa se mueve con normalidad. Para crear un punto hay que pedirlo: botón «Añadir punto»,
@@ -370,23 +370,26 @@ const settingsAntes7=settings;settings=()=>{
  settingsAntes7();const box=el('section','','acerca7');results.append(box);box.append(el('h3','Acerca de My Leonida'),el('p','Mapa de fans gratuito, sin relación con Rockstar Games.'));
  const row=el('div','','row');box.append(row);btn('⚑ Reportar un error',()=>reportar7('general'),row,'');btn('Privacidad y aviso legal',()=>{catalog.close();privacidad7()},row,'');
  // Plegado al final de todo. CC BY 4.0 pide autor, enlace a la licencia y cambios hechos.
- const more=el('details','','creditos7');more.append(el('summary','Licencias y créditos'));box.append(more);
+ const more=el('details','','creditos7');more.append(el('summary','Licenses & Credits'));more.lang='en';box.append(more);
  // Está al final: al abrirse sube hasta arriba para que se vea el contenido.
  more.ontoggle=()=>{if(more.open)results.scrollTo({top:results.scrollTop+more.getBoundingClientRect().top-results.getBoundingClientRect().top-6,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
  const enlace=(t,u)=>{const link=el('a',t);link.href=u;link.target='_blank';link.rel='noopener noreferrer';return link},cc=['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'],txt='./LICENCIAS.txt';
  for(const [titulo,autor,fuente,licencia,cambios,aviso] of [
-  ['Mapa, modelos 3D y relieve','GTADB.ORG y colaboradores','https://github.com/rolux/gtadb.org',cc,'Coordenadas, colores, geometría y relieve adaptados para My Leonida.','Copyright (C) 2025-2026 GTADB.ORG and contributors'],
-  ['Lugares y datos del mapa','Open GTA 6 Map (fbritoferreira)','https://github.com/fbritoferreira/gta6',cc,'Selección, traducción y agrupación adaptadas.','Copyright (c) 2026 fbritoferreira and contributors'],
-  ['Mapa interactivo','Leaflet','https://leafletjs.com',['BSD 2-Clause',txt],'Versión 1.6.0, compactada de nuevo para esta página.','(c) 2010-2019 Vladimir Agafonkin, 2010-2011 CloudMade'],
-  ['Techos en 3D','earcut 2.2.4 (Mapbox)','https://github.com/mapbox/earcut',['ISC',txt],'Sin modificar.','Copyright (c) 2016, Mapbox'],
-  ['Tipografía Barlow','The Barlow Project Authors','https://github.com/jpt/barlow',['SIL Open Font License 1.1',txt],'Sin modificar.','Copyright 2017 The Barlow Project Authors'],
-  ['Tipografía Outfit','The Outfit Project Authors','https://github.com/Outfitio/Outfit-Fonts',['SIL Open Font License 1.1',txt],'Sin modificar.','Copyright 2021 The Outfit Project Authors']
+  ['Map, names, 3D models and terrain','GTADB.ORG and contributors','https://github.com/rolux/gtadb.org',cc,'Coordinates, colors, geometry and terrain adapted for My Leonida.','Copyright (C) 2025-2026 GTADB.ORG and contributors'],
+  ['Places and map data','Open GTA 6 Map (fbritoferreira)','https://github.com/fbritoferreira/gta6',cc,'Selection, translation and grouping adapted.','Copyright (c) 2026 fbritoferreira and contributors'],
+  ['Vehicles, weapons, encounters and other points','GTAVIMap by jeanropke','https://jeanropke.github.io/GTAVIMap/',['Reuse allowed by its author','https://jeanropke.github.io/GTAVIMap/'],'Selected, translated and grouped. Its data may be reused, subject to the rights of the game’s owners. Its code is not used.','Location data: GTAVIMap by jeanropke'],
+  ['Encounter and entrance areas','GTA6Help','https://gta6help.com/map/data/',cc,'Areas selected and translated for 81 entries. The license covers only that map data. It does not cover the clothing catalog, which is cited as a source on each entry, or game images.','Copyright 2026 GTA6Help'],
+  ['Web map adaptation','ViceRoute (lociAI and contributors)','https://github.com/lociAI/gta6-leonida-community-map',['MIT',txt],'Base of the interactive map, redesigned and extended for My Leonida.','Copyright (c) lociAI and contributors'],
+  ['Interactive map','Leaflet','https://leafletjs.com',['BSD 2-Clause',txt],'Version 1.6.0, re-minified for this page.','(c) 2010-2019 Vladimir Agafonkin, 2010-2011 CloudMade'],
+  ['3D roofs','earcut 2.2.4 (Mapbox)','https://github.com/mapbox/earcut',['ISC',txt],'Unmodified.','Copyright (c) 2016, Mapbox'],
+  ['Barlow typeface','The Barlow Project Authors','https://github.com/jpt/barlow',['SIL Open Font License 1.1',txt],'Unmodified.','Copyright 2017 The Barlow Project Authors'],
+  ['Outfit typeface','The Outfit Project Authors','https://github.com/Outfitio/Outfit-Fonts',['SIL Open Font License 1.1',txt],'Unmodified.','Copyright 2021 The Outfit Project Authors']
  ]){
   more.append(el('h4',titulo));const lista=el('dl','');more.append(lista);
-  for(const [k,v] of [['Autor y fuente',enlace(autor,fuente)],['Licencia',enlace(...licencia)],['Cambios',cambios],['Copyright',aviso]]){const dd=el('dd','');dd.append(v);lista.append(el('dt',k),dd)}
+  for(const [k,v] of [['Author and source',enlace(autor,fuente)],['License',enlace(...licencia)],['Changes',cambios],['Copyright',aviso]]){const dd=el('dd','');dd.append(v);lista.append(el('dt',k),dd)}
  }
- more.append(el('h4','Imágenes del juego'),el('p','Grand Theft Auto, sus marcas y las imágenes del juego pertenecen a Rockstar Games y Take-Two Interactive. No están cubiertas por estas licencias. Las capturas se cargan desde Open GTA 6 Map y GTA6Help.'));
- const todo=el('p','');todo.append(enlace('Texto completo de las licencias',txt));more.append(todo)
+ more.append(el('h4','Game images'),el('p','Grand Theft Auto, its trademarks and the game images belong to Rockstar Games and Take-Two Interactive. They are not covered by these licenses. Screenshots are loaded from Open GTA 6 Map and GTA6Help.'));
+ const todo=el('p','');todo.append(enlace('Full license texts',txt));more.append(todo)
 };
 // Borrar la cuenta necesita la función de supabase-borrar-cuenta.sql en el proyecto.
 const cloudAntes7=cloudSettings;cloudSettings=parent=>{
@@ -431,6 +434,70 @@ if(navigator.standalone===true){
  const probe=el('div','');probe.style.cssText='position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';document.body.append(probe);
  const franja=()=>document.documentElement.classList.toggle('franja7',parseFloat(getComputedStyle(probe).paddingTop)<1&&innerHeight>innerWidth);
  const f=el('div','');f.id='franja7';f.setAttribute('aria-hidden','true');document.body.prepend(f);document.documentElement.classList.add('ios7');franja();addEventListener('resize',franja)
+}
+// ------------------------------------------ marcadores en la vista 3D ---
+// Los mismos que en 2D: capas, fichas de la Guía y puntos propios. El palito señala el suelo en el lugar exacto.
+if(window.vista7){
+ const v=vista7,box=el('div','');box.id='pines7';v.canvas.after(box);
+ let on=true,all=null,groups=[],last=0;
+ const colores=['#75ede1','#ffb469','#ff92c8','#f6dd77','#8ee59a','#c39aff','#89bfff'];
+ const toggle3=btn('',()=>{on=!on;box.hidden=!on;toggle3.setAttribute('aria-pressed',on);all=null;v.schedule()},v.menu,'');
+ toggle3.innerHTML='<i aria-hidden="true">📍</i><span>Puntos</span>';toggle3.title='Puntos en 3D';toggle3.setAttribute('aria-label','Puntos en 3D');toggle3.setAttribute('aria-pressed','true');v.antes.before(toggle3);
+ function reunir(){
+  const out=[],enabled=new Set(opts.only);
+  for(const p of locations){
+   if(!opts.stars&&!enabled.has(p.g)||!eligible(p)||catalogo65.tapa(p))continue;
+   out.push({x:p.pos[1],y:-p.pos[0],p,ok:found.has(p.id),titulo:labels[p.g]+' '+p.n+(p.poi?' · '+p.title:''),abrir:()=>detail(p)})
+  }
+  out.push(...catalogo65.marcas());
+  if(opts.personal)for(const m of points)out.push({x:m.x*W,y:m.y*H,m,titulo:m.name,abrir:()=>openPoint(m)});
+  return out
+ }
+ function dibujo(q){
+  if(q.m)return badge7(q.m);
+  const i=el('i','','tag '+(q.f?'glow65':q.p.g>2?'extraPin':'g'+q.p.g)+(q.ok?' hecho7':''));
+  if(q.f)i.textContent=q.icono;else if(q.p.g>2)i.innerHTML=window.rosaArtwork?.[q.p.g]||symbols[q.p.g];else i.textContent=q.p.n;
+  if(q.p?.poi){i.classList.add('new6');i.style.setProperty('--pin6',colores[families.indexOf(meta6[q.p.g-18][0])])}
+  if(q.ok)i.append(el('b','✓','ok7'));return i
+ }
+ function agrupar(){
+  last=performance.now();all||=reunir();const w=v.d.clientWidth,h=v.d.clientHeight,cell=46,grid=new Map();groups=[];
+  for(const q of all){
+   const [X,Y]=v.punto(q.x,q.y);if(X<-50||X>w+50||Y<-20||Y>h+70)continue;
+   const i=Math.floor(X/cell),j=Math.floor(Y/cell);let g;
+   for(let a=i-1;a<=i+1&&!g;a++)for(let b=j-1;b<=j+1&&!g;b++)g=grid.get(a+','+b)?.find(k=>Math.hypot(k.X-X,k.Y-Y)<cell);
+   if(g){g.items.push(q);continue}
+   g={X,Y,x:q.x,y:q.y,items:[q]};groups.push(g);const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(g)
+  }
+  box.replaceChildren(...groups.map(g=>{
+   const one=g.items.length===1,b=el('button','','pin7'),name=one?g.items[0].titulo+(g.items[0].ok?' · hecho':''):g.items.length+' lugares';
+   b.type='button';b.title=name;b.setAttribute('aria-label',name);b.append(one?dibujo(g.items[0]):el('i','+'+g.items.length,'tag group'));b.onclick=()=>tocar(g);g.b=b;return b
+  }));
+  colocar()
+ }
+ function colocar(){for(const g of groups){const [X,Y]=v.punto(g.x,g.y);g.X=X;g.Y=Y;g.b.style.transform='translate3d('+X.toFixed(1)+'px,'+Y.toFixed(1)+'px,0)';g.b.style.zIndex=Math.round(Y)+100}}
+ function tocar(g){
+  if(g.items.length===1){g.items[0].abrir();return}
+  const X=g.items.map(q=>q.x),Y=g.items.map(q=>q.y),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),e=Math.max(...Y);
+  const z=Math.min(v.d.clientWidth*.55/Math.max(b-a,.01),v.d.clientHeight*.4/Math.max((e-c)*Math.cos(v.inclinacion),.01),v.escala*6,160);
+  if(z>v.escala*1.2){v.ir((a+b)/2,(c+e)/2,z);return}
+  openCatalog('cluster');results.replaceChildren();for(const q of g.items.slice(0,80))btn((q.ok?'✓ ':'')+q.titulo,()=>{catalog.close();q.abrir()},results)
+ }
+ v.mover=()=>{if(on&&v.d.open)colocar()};
+ v.pintar=()=>{if(on&&(!v.ocupado||performance.now()-last>160))agrupar();else if(on)colocar()};
+ v.amplio=()=>catalogo65.elegidas();
+ // Un toque corto abre el marcador; arrastrar o pellizcar encima sigue moviendo el mapa.
+ let tap=null;
+ v.canvas.addEventListener('pointerdown',e=>{tap=tap||!e.isPrimary?null:{x:e.clientX,y:e.clientY,t:e.timeStamp}});
+ v.canvas.addEventListener('pointercancel',()=>tap=null);
+ v.canvas.addEventListener('pointerup',e=>{
+  const t=tap;tap=null;if(!on||!t||e.timeStamp-t.t>600||Math.hypot(e.clientX-t.x,e.clientY-t.y)>9)return;
+  let best=27,hit=null;for(const g of groups){const n=Math.hypot(g.X-e.clientX,g.Y-32-e.clientY);if(n<best){best=n;hit=g}}
+  if(hit)tocar(hit)
+ });
+ const renew=()=>{all=null;if(v.d.open)v.schedule()},refresh3=refresh,render3=render;
+ refresh=()=>{refresh3();renew()};render=()=>{render3();renew()};
+ v.d.addEventListener('close',()=>{groups=[];all=null;box.replaceChildren()})
 }
 // ------------------------------------------ volver arriba en listas largas ---
 // Safari no avisa a la página cuando se toca la barra de estado: solo sube el documento principal. Con una lista

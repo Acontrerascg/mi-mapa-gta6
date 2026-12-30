@@ -1,10 +1,10 @@
-My Leonida · Licencias y créditos · 7.0.0
+My Leonida · Licenses and credits · 7.1.0
 
-1. Motor 3D (edificios.js) y cambios de esta versión
-   Código propio del proyecto. WebGL2 nativo, sin Three.js ni otras bibliotecas remotas.
+1. 3D engine (edificios.js) and changes in this version
+   Original project code. Native WebGL2, without Three.js or other remote libraries.
 
 2. earcut 2.2.4 · https://github.com/mapbox/earcut
-   Triangula las huellas. Copia sin modificar de dist/earcut.min.js dentro de edificios.js.
+   Triangulates the footprints. Unmodified copy of dist/earcut.min.js inside edificios.js.
 
 ISC License
 
@@ -23,7 +23,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 3. Leaflet · BSD-2-Clause
-   https://leafletjs.com · versión 1.6.0
+   https://leafletjs.com · version 1.6.0, re-minified
 
 Copyright (c) 2010-2019, Vladimir Agafonkin
 Copyright (c) 2010-2011, CloudMade
@@ -49,26 +49,38 @@ HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABI
 TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-4. Datos y mapas
-   GTADB.ORG y colaboradores · CC BY 4.0 · https://github.com/rolux/gtadb.org
+4. Data and maps
+   GTADB.ORG and contributors · CC BY 4.0 · https://github.com/rolux/gtadb.org
    Copyright (C) 2025-2026 GTADB.ORG and contributors
-   Modelos, contornos y teselas de día fijadas en el commit bc04e55.
-   Adaptación: coordenadas, cuantización, color, contornos vectoriales y relieve estimado.
+   Models, outlines and day tiles pinned at commit bc04e55. Place names from place_labels.json.
+   Changes: coordinates, quantization, color, vector outlines and estimated terrain.
+
    Open GTA 6 Map, fbritoferreira · CC BY 4.0 · https://github.com/fbritoferreira/gta6
    Copyright (c) 2026 fbritoferreira and contributors
-   Radio: títulos, artistas y locutores según los créditos del juego, recogidos por Consequence.
-   Ajustes de TV: mediciones de HDTVTest, Digital Foundry y laboratorios citados en la app.
-   Textos en español e inglés de sus lugares (locations.json y l10n-es.json), adaptados.
-   Ubicaciones, tierra, calles, vías y edificios. Selección y compactación propias.
-   Catálogo (datos/): selección, resumen, traducción y agrupación de locations.json y
-   l10n-es.json, commit 79416f5. Coordenadas sin modificar. Cada ficha enlaza sus fuentes.
-   No se incluyen fotografías por falta de permiso comprobable.
-   Licencia: https://creativecommons.org/licenses/by/4.0/
+   Spanish and English text for its places (locations.json and l10n-es.json), adapted.
+   Locations, land, streets, rails and buildings. Own selection and compaction.
+   Guide (datos-*.json): selection, summary, translation and grouping of locations.json and
+   l10n-es.json, commit 79416f5. Coordinates unmodified. Each entry links its sources.
 
-Las alturas, el relieve y los bloques ilustrativos son aproximaciones de la comunidad.
-Proyecto de fans independiente, sin relación con Rockstar Games ni Take-Two Interactive.
+   GTAVIMap by jeanropke · https://jeanropke.github.io/GTAVIMap/
+   Location data: GTAVIMap by jeanropke
+   Vehicles, unique weapons, encounters, QR codes and other points. Its author allows reuse of the
+   data, subject to the rights of the game's owners. Its source code is not used.
 
-Tipografías · Barlow, Barlow Semi Condensed y Barlow Condensed y Outfit · SIL Open Font License 1.1
+   GTA6Help · CC BY 4.0 · https://gta6help.com/map/data/
+   Map data: GTA6Help (https://gta6help.com/map/data/), CC BY 4.0
+   Copyright 2026 GTA6Help. Covers only the areas of 70 encounters and 11 entrances, selected and
+   translated. It does not cover its clothing catalog, cited as a source on each entry, or game images.
+
+   Radio: titles, artists and hosts from the game's credits, as collected by Consequence.
+   TV settings: measurements by HDTVTest, Digital Foundry and the labs cited in the app.
+
+   CC BY 4.0 license: https://creativecommons.org/licenses/by/4.0/
+
+Heights, terrain and illustrative blocks are community approximations.
+Independent fan project, not affiliated with Rockstar Games or Take-Two Interactive.
+
+Typefaces · Barlow, Barlow Semi Condensed, Barlow Condensed and Outfit · SIL Open Font License 1.1
 Outfit: Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
@@ -164,8 +176,34 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-Imágenes de artículos en la Guía: gta6help.com. Se cargan desde su servidor y no se copian aquí.
-Son imágenes del juego, propiedad de Rockstar Games, y no están cubiertas por CC BY 4.0.
-Para dejar de mostrarlas, cambia la función «articulo» de catalogo.js para que devuelva ''.
+ViceRoute · MIT · https://github.com/lociAI/gta6-leonida-community-map
+Copyright (c) lociAI and contributors
+Base of the interactive map (index.html), redesigned and extended for My Leonida.
 
-compartir.jpg: imagen propia hecha con el mapa de la app (datos de GTADB.ORG y Open GTA 6 Map, CC BY 4.0).
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Guide images
+Screenshots are loaded from Open GTA 6 Map (https://github.com/fbritoferreira/gta6) and
+GTA6Help (https://gta6help.com). They are not copied into this site.
+They are game images owned by Rockstar Games and are not covered by CC BY 4.0.
+Each Guide section lists its image sources at the end.
+
+compartir.jpg: own image made with the app's map (data from GTADB.ORG and Open GTA 6 Map, CC BY 4.0).

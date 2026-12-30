@@ -1,4 +1,4 @@
-/* My Leonida · catalogo-datos.js · revision 7.0.0
+/* My Leonida · catalogo-datos.js · revision 7.1.0
    Índice del catálogo. Lo genera qa/base_datos.py; las fichas están en datos-*.json y se piden al abrirlas.
    Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0. Selección, traducción y agrupación adaptadas. */
 const catalogoDatos={
@@ -92,7 +92,7 @@ const catalogoDatos={
   {
    "id": "M",
    "archivo": "datos-m-misiones-escondidas.json",
-   "hash": "30adf6b91a4e",
+   "hash": "605e4586cb7d",
    "nombre": "Misiones escondidas",
    "icono": "🗝️",
    "nota": "Tienen inicio, pasos y final, y el juego no las marca. No son encuentros aleatorios.",
@@ -102,6 +102,21 @@ const catalogoDatos={
    "sinCapitulo": 7,
    "tipos": {
     "mision": 15
+   }
+  },
+  {
+   "id": "W",
+   "archivo": "datos-w-wyman.json",
+   "hash": "0fe07d752288",
+   "nombre": "Piezas de Wyman",
+   "icono": "🔩",
+   "nota": "Las 15 piezas de sus cuatro coches clásicos. Solo con la Ultimate Edition.",
+   "fichas": 15,
+   "piezas": 15,
+   "conPunto": 15,
+   "sinCapitulo": 0,
+   "tipos": {
+    "pieza": 15
    }
   },
   {
@@ -205,7 +220,7 @@ const catalogoDatos={
   {
    "id": "J",
    "archivo": "datos-j-mejoras.json",
-   "hash": "462d3d44be8c",
+   "hash": "b4f431e45a59",
    "nombre": "Mejoras permanentes",
    "icono": "💪",
    "nota": "Incluye pasos y alternativas. No todas las mejoras se suman.",
@@ -471,7 +486,8 @@ const catalogoDatos={
    "D"
   ],
   "vehicle-request": [
-   "N"
+   "N",
+   "W"
   ],
   "vehicle-spawn": [
    "A",
@@ -490,6 +506,9 @@ const catalogoDatos={
   ],
   "yellow-loot-box": [
    "I"
+  ],
+  "wyman-car": [
+   "W"
   ]
  }
 };
