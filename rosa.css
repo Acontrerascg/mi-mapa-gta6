@@ -333,7 +333,7 @@ html,body{background:var(--map-sea);overscroll-behavior:none}
 .looks67{display:grid;grid-template-columns:1fr 1fr;gap:8px}.looks67 button{margin:0;padding:10px 6px;border-radius:15px;background:#110b20b3;border:2px solid #ffffff1c;font-size:13px;color:#fff}
 .looks67 button[aria-pressed=true]{border-color:var(--accent5);background:#ffffff14}.looks67 span{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:8px}
 .looks67 .tag{position:relative;width:36px;height:36px}.looks67 .tag:before{display:none}.looks67 em{font-style:normal;opacity:.7}
-.looks67 .gray67{filter:grayscale(1);opacity:.42}
+.looks67 .gray67{filter:grayscale(1);opacity:.5}.looks67 .gray67 .ok7{display:none}
 #map .tag.door67{font-size:16px;background:#4a629c;border:2px solid #fff;color:#fff}
 .zone65 .qualityOptions62 button{min-width:0}
 /* Tipografía. DIN Condensed viene con Apple; en otros equipos entra Barlow Condensed. */
@@ -429,4 +429,9 @@ dialog .switch small,dialog .poi6 small,.cats66 button small,dialog .family6 sma
 .media67.hero.chica{aspect-ratio:auto;height:300px}.media67.hero.chica::before{content:"";position:absolute;inset:-30px;background:var(--foto) center/cover;filter:blur(22px) brightness(.55)}.media67.hero.chica>i{opacity:0}
 .media67.hero.chica img{inset:14px 0 auto;margin:auto;width:min(var(--ancho),94%);height:auto;max-height:244px;object-fit:contain;border-radius:14px;box-shadow:0 8px 26px #0007}.media67.hero.chica img~small{background:none;text-align:center;padding:0 14px 11px}
 
-.creditos7{margin-top:18px;font-size:12px;opacity:.75}.creditos7 summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.creditos7 p{font-size:12px;margin:0 0 10px}.creditos7 h4{font-size:12px;margin:14px 0 4px}.creditos7 dl{display:grid;grid-template-columns:108px 1fr;gap:2px 8px;align-items:baseline;margin:0;font-size:12px;line-height:1.45}.creditos7 dt{opacity:.75}.creditos7 dd{margin:0;overflow-wrap:anywhere}.creditos7 a{color:inherit;display:inline-block;padding:4px 0}
+.creditos7{margin-top:18px;font-size:12px;opacity:.75}.creditos7 summary{cursor:pointer;min-height:44px;padding:11px 0}.creditos7 p{font-size:12px;margin:0 0 10px}.creditos7 h4{font-size:12px;margin:14px 0 4px}.creditos7 dl{display:grid;grid-template-columns:108px 1fr;gap:2px 8px;align-items:baseline;margin:0;font-size:12px;line-height:1.45}.creditos7 dt{opacity:.75}.creditos7 dd{margin:0;overflow-wrap:anywhere}.creditos7 a{color:inherit;display:inline-block;padding:4px 0}
+
+.ok7{position:absolute;right:-9px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#35d39d;color:#06251a;border:2px solid #17102a;font:800 12px/1 var(--t2)}[data-done=gray] #map .hecho7{filter:grayscale(1);opacity:.5}[data-done=gray] #map .ok7{display:none}
+.arriba7{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9;display:block;flex:none;width:46px;height:46px;min-height:46px;margin:-46px 0 0 auto;padding:0;border-radius:50%;background:var(--accent5);color:#23112c;font-size:22px;font-weight:700;box-shadow:0 4px 16px #0008}.arriba7[hidden]{display:none}
+#nueva7{right:10px;width:auto}#nueva7 .primary{background:var(--accent5);color:#23112c;padding:4px 16px}
+#alto7{position:absolute;top:0;left:0;width:1px;height:calc(100lvh + 3px);pointer-events:none;visibility:hidden}html.toque7,html.toque7 body{overflow:visible;height:auto}

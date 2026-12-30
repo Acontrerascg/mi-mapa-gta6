@@ -329,7 +329,7 @@ const ayudas=[
 function signo(k){
  const s=el('span','','sign7');s.setAttribute('aria-hidden','true');const [kind,v]=k.split(/:(.+)/);
  if(k[0]==='#'){const svg=document.querySelector(k+' svg');if(svg)s.append(svg.cloneNode(true));else s.textContent=document.querySelector(k)?.textContent.trim().slice(0,2)||'•'}
- else if(kind==='tag')s.append(el('i',v,'tag '+(v==='✓'?'done':v[0]==='+'?'group':'extraPin new6')));
+ else if(kind==='tag'){const i=el('i',v==='✓'?'💎':v,'tag '+(v[0]==='+'?'group':'extraPin new6'));if(v==='✓')i.append(el('b','✓','ok7'));s.append(i)}
  else if(k==='star')s.append(badge7({icon:'estrella',color:'#ffd23f'}));
  else if(kind==='box'||kind==='dot'){const i=el('i','',kind+'7');i.style.background=v;s.append(i)}
  else s.textContent=k;
@@ -645,7 +645,7 @@ function drawPins(){
  }
  for(const {at,items} of groups){
   const rows=[...new Set(items.map(i=>i.f))],one=rows.length===1,{f,ok}=items[0],name=one?title(f):rows.length+' fichas';
-  const m=L.marker(at,{title:name,bubblingMouseEvents:false,icon:L.divIcon({className:'tag glow65'+(one&&ok?' done':'')+(one?'':' group'),iconSize:[38,38],html:one?ok?'✓':tipos[f.tipo][1]:'+'+rows.length})}).addTo(pinLayer);
+  const m=L.marker(at,{title:name,bubblingMouseEvents:false,icon:L.divIcon({className:'tag glow65'+(one&&ok?' hecho7':'')+(one?'':' group'),iconSize:[38,38],html:one?tipos[f.tipo][1]+(ok?'<b class="ok7">✓</b>':''):'+'+rows.length})}).addTo(pinLayer);
   m.getElement()?.setAttribute('aria-label',name+(one&&ok?' · hecho':''));
   m.on('click',()=>{
    if(one){view=null;show(f);return}

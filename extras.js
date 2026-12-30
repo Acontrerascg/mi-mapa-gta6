@@ -70,7 +70,7 @@ const layersBefore65=renderLayers;renderLayers=()=>{
  const looks=el('div','','looks67');looks.setAttribute('role','group');looks.setAttribute('aria-label','Aspecto de los completados');box.append(looks);
  for(const [id,name] of [['check','Con ✓'],['gray','En gris']]){
   const b=btn('',()=>{opts.doneLook=id;applyFilters();for(const c of looks.children)c.setAttribute('aria-pressed',c===b)},looks,''),s=el('span','');s.setAttribute('aria-hidden','true');
-  s.append(el('i','💎','tag glow65'),el('em','→'),el('i','✓','tag glow65 '+(id==='gray'?'gray67':'done')));b.append(s,name);b.setAttribute('aria-pressed',(opts.doneLook==='gray'?'gray':'check')===id)
+  s.append(el('i','💎','tag glow65'),el('em','→'),el('i','💎','tag glow65 '+(id==='gray'?'gray67':'')));if(id==='check')s.lastChild.append(el('b','✓','ok7'));b.append(s,name);b.setAttribute('aria-pressed',(opts.doneLook==='gray'?'gray':'check')===id)
  }
  // El interruptor antiguo queda cubierto por «Completados».
  for(const l of results.querySelectorAll(':scope>.switch'))if(l.textContent.startsWith('Ocultar encontrados'))l.remove();
@@ -371,6 +371,8 @@ const settingsAntes7=settings;settings=()=>{
  const row=el('div','','row');box.append(row);btn('⚑ Reportar un error',()=>reportar7('general'),row,'');btn('Privacidad y aviso legal',()=>{catalog.close();privacidad7()},row,'');
  // Plegado al final de todo. CC BY 4.0 pide autor, enlace a la licencia y cambios hechos.
  const more=el('details','','creditos7');more.append(el('summary','Licencias y créditos'));box.append(more);
+ // Está al final: al abrirse sube hasta arriba para que se vea el contenido.
+ more.ontoggle=()=>{if(more.open)results.scrollTo({top:results.scrollTop+more.getBoundingClientRect().top-results.getBoundingClientRect().top-6,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
  const enlace=(t,u)=>{const link=el('a',t);link.href=u;link.target='_blank';link.rel='noopener noreferrer';return link},cc=['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'],txt='./LICENCIAS.txt';
  for(const [titulo,autor,fuente,licencia,cambios,aviso] of [
   ['Mapa, modelos 3D y relieve','GTADB.ORG y colaboradores','https://github.com/rolux/gtadb.org',cc,'Coordenadas, colores, geometría y relieve adaptados para My Leonida.','Copyright (C) 2025-2026 GTADB.ORG and contributors'],
@@ -429,6 +431,57 @@ if(navigator.standalone===true){
  const probe=el('div','');probe.style.cssText='position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';document.body.append(probe);
  const franja=()=>document.documentElement.classList.toggle('franja7',parseFloat(getComputedStyle(probe).paddingTop)<1&&innerHeight>innerWidth);
  const f=el('div','');f.id='franja7';f.setAttribute('aria-hidden','true');document.body.prepend(f);document.documentElement.classList.add('ios7');franja();addEventListener('resize',franja)
+}
+// ------------------------------------------ volver arriba en listas largas ---
+// Safari no avisa a la página cuando se toca la barra de estado: solo sube el documento principal. Con una lista
+// abierta, el documento baja 2 px sin que se note; cuando iOS lo sube, se sube la lista.
+{
+ const up=el('button','↑','arriba7');up.type='button';up.hidden=true;up.setAttribute('aria-label','Volver arriba');
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,root=document.documentElement;
+ let list=null,tall=null,armed=0,quiet=0,fingers=0;
+ const topOf=q=>q.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches||q.scrollTop>6000?'auto':'smooth'});
+ const disarm=()=>{if(!tall)return;tall.remove();tall=null;armed=0;root.classList.remove('toque7');scrollTo(0,0)};
+ const arm=()=>{if(!ios||tall)return;tall=el('div','');tall.id='alto7';document.body.append(tall);root.classList.add('toque7');scrollTo(0,2);armed=Date.now()};
+ const hide=()=>{up.remove();up.hidden=true;list=null;disarm()};
+ up.onclick=()=>{if(list)topOf(list)};
+ document.addEventListener('scroll',e=>{
+  const q=e.target;
+  if(q===document){
+   if(tall&&list&&scrollY<=0&&!fingers&&Date.now()-armed>400&&Date.now()-quiet>500&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))topOf(list);
+   if(tall&&scrollY<=0)setTimeout(()=>{if(tall&&scrollY<=0){scrollTo(0,2);armed=Date.now()}},500);
+   return
+  }
+  const box=q.closest?.('dialog[open]');if(!box||q.clientHeight<200||q.tagName==='TEXTAREA')return;
+  if(q.scrollTop<q.clientHeight){if(list===q)hide();return}
+  list=q;if(q.lastElementChild!==up)q.append(up);
+  up.hidden=false;arm()
+ },{capture:true,passive:true});
+ addEventListener('touchstart',e=>fingers=e.touches.length,{capture:true,passive:true});
+ for(const n of ['touchend','touchcancel'])addEventListener(n,e=>{fingers=e.touches.length;quiet=Date.now()},{capture:true,passive:true});
+ addEventListener('resize',()=>quiet=Date.now());
+ for(const box of document.querySelectorAll('dialog')){
+  box.addEventListener('close',hide);
+  // Tocar la cabecera también sube la lista.
+  box.addEventListener('click',e=>{if(e.target.closest('header,.grip5')&&!e.target.closest('button,input,select,a')&&list&&box.contains(list))topOf(list)})
+ }
+}
+// ------------------------------------------ versión nueva ---
+// El enlace es siempre el mismo. Al abrir o volver a la app se busca una versión nueva. Si la persona aún no ha
+// tocado nada se recarga sola; si ya está usándola, se ofrece un botón para no interrumpirla.
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ const sw=navigator.serviceWorker;let before=!!sw.controller,used=false,last=0;
+ for(const n of ['pointerdown','keydown'])addEventListener(n,()=>used=true,{capture:true,passive:true});
+ const check=()=>{if(Date.now()-last<60000)return;last=Date.now();sw.ready.then(r=>r.update()).catch(()=>{})};
+ const recent=()=>{try{const n=+sessionStorage.getItem('leonida-recarga')||0;return Date.now()-n<60000}catch{return true}};
+ const reload=()=>{try{sessionStorage.setItem('leonida-recarga',Date.now())}catch{}location.reload()};
+ sw.addEventListener('controllerchange',()=>{
+  if(!before){before=true;return}
+  if(!used&&!recent()){reload();return}
+  if($('nueva7'))return;document.querySelector('.offer62')?.remove();
+  const bar=el('aside','','offer62');bar.id='nueva7';bar.setAttribute('role','status');document.body.append(bar);bar.append(el('strong','Hay una versión nueva'));
+  btn('Actualizar',reload,bar,'primary');btn('×',()=>bar.remove(),bar,'').setAttribute('aria-label','Cerrar aviso')
+ });
+ check();addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()})
 }
 refresh();openLink65();
 bienvenida7();

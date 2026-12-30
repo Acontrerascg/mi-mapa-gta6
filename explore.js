@@ -4745,10 +4745,10 @@ function plot(){
  }}
  for(const {items} of groups){
  const p=items[0],many=items.length>1,done=found.has(p.id);
- const icon=L.divIcon({className:'tag '+(many?'group':(done?'done':p.g>2?'extraPin':'g'+p.g)),iconSize:many?[42,42]:[window.rosaPinSize||34,window.rosaPinSize||34],html:many?'+'+items.length:done?'✓':p.g>2?(window.rosaArtwork?.[p.g]||symbols[p.g]):String(p.n)});
+ const icon=L.divIcon({className:'tag '+(many?'group':(p.g>2?'extraPin':'g'+p.g)+(done?' hecho7':'')),iconSize:many?[42,42]:[window.rosaPinSize||34,window.rosaPinSize||34],html:many?'+'+items.length:(p.g>2?(window.rosaArtwork?.[p.g]||symbols[p.g]):String(p.n))+(done?'<b class="ok7">✓</b>':'')});
  const title=many?items.length+' lugares':labels[p.g]+' '+p.n+(p.poi?' · '+p.title:'');
  const marker=L.marker(p.pos,{icon,title,bubblingMouseEvents:false,zIndexOffset:-100}).addTo(tags);
- marker.getElement().setAttribute('aria-label',title);
+ marker.getElement().setAttribute('aria-label',title+(!many&&done?' · hecho':''));
  if(p.poi&&!many){marker.getElement().classList.add('new6');marker.getElement().style.setProperty('--pin6',['#75ede1','#ffb469','#ff92c8','#f6dd77','#8ee59a','#c39aff','#89bfff'][families.indexOf(meta6[p.g-18][0])])}
  marker.on('click',()=>{if(!many)return detail(p);
  if(map.getZoom()>=5.4||items.every(i=>i.x===p.x&&i.y===p.y)){openCatalog('cluster');list(items)}else focusTags(items)})
