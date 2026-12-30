@@ -1,4 +1,4 @@
-const labels=['The Final Flush','Murales 1010','No Flushers · Extra'];
+const labels=['Grafitis No Flushers','Murales 1010','No Flushers · Extra'];
 const totals=[0,0,0];
 for(const p of locations){
  const suffix=p.id.slice(-3);

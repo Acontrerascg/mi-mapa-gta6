@@ -92,7 +92,7 @@ const catalogoDatos={
   {
    "id": "M",
    "archivo": "datos-m-misiones-escondidas.json",
-   "hash": "f8503602db03",
+   "hash": "0037d0f67495",
    "nombre": "Misiones escondidas",
    "icono": "🗝️",
    "nota": "Tienen inicio, pasos y final, y el juego no las marca. No son encuentros aleatorios.",
@@ -122,7 +122,7 @@ const catalogoDatos={
   {
    "id": "F",
    "archivo": "datos-f-secretos.json",
-   "hash": "420d174f9ec1",
+   "hash": "81bc6cae0b30",
    "nombre": "Easter eggs y misterios",
    "icono": "👽",
    "nota": "Un lugar ligado a un misterio puede ser solo una pista.",
@@ -153,16 +153,16 @@ const catalogoDatos={
   {
    "id": "G",
    "archivo": "datos-g-colecciones.json",
-   "hash": "1d6f2ea729a4",
+   "hash": "25dc7a4fded8",
    "nombre": "Coleccionables y océano",
    "icono": "💎",
    "nota": "Las cartas repetidas cuentan una sola vez. En varias series la fuente tiene más puntos que piezas.",
-   "fichas": 2751,
-   "piezas": 2657,
-   "conPunto": 2751,
-   "sinCapitulo": 2733,
+   "fichas": 2718,
+   "piezas": 2624,
+   "conPunto": 2718,
+   "sinCapitulo": 2703,
    "tipos": {
-    "coleccionable": 2586,
+    "coleccionable": 2553,
     "oceano": 165
    }
   },
@@ -428,7 +428,8 @@ const catalogoDatos={
   ],
   "safe": [
    "I",
-   "K"
+   "K",
+   "M"
   ],
   "shipwreck": [
    "G"
@@ -440,7 +441,9 @@ const catalogoDatos={
   "standout-vehicle": [
    "A",
    "K",
-   "F"
+   "M",
+   "F",
+   "G"
   ],
   "stunt-jump": [
    "G"
@@ -478,7 +481,8 @@ const catalogoDatos={
   "vehicle-spawn": [
    "A",
    "K",
-   "F"
+   "F",
+   "G"
   ],
   "waink-landmark": [
    "G",
@@ -513,6 +517,15 @@ const catalogoDatos={
   ],
   "hunting": [
    "F"
+  ],
+  "mural": [
+   "G"
+  ],
+  "waink-curiosity": [
+   "G"
+  ],
+  "waink-noflusher": [
+   "G"
   ]
  },
  "une": {
@@ -547,7 +560,42 @@ const catalogoDatos={
   "wyman-reynolds-kit-car-2": "mision-wyman-coches",
   "wyman-reynolds-kit-car-3": "mision-wyman-coches",
   "wyman-reynolds-kit-car-4": "mision-wyman-coches",
-  "wyman-reynolds-kit-car-5": "mision-wyman-coches"
+  "wyman-reynolds-kit-car-5": "mision-wyman-coches",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-10": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-049": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-9": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-050": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-8": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-051": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-7": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-052": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-6": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-053": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-5": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-054": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-4": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-046": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-3": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-056": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-2": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-noflusher-002": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-ocean-beach-1": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-055": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-washington-beach-5": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-057": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-washington-beach-4": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-058": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-washington-beach-3": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-066": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-washington-beach-2": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-curiosity-060": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-no-flusher-tag-washington-beach-1": "coleccionable-grafitis-no-flushers",
+  "coleccionable-waink-noflusher-001": "coleccionable-grafitis-no-flushers",
+  "coleccionable-mural-001": "coleccionable-murales-1010",
+  "coleccionable-mural-002": "coleccionable-murales-1010",
+  "coleccionable-mural-003": "coleccionable-murales-1010",
+  "coleccionable-mural-004": "coleccionable-murales-1010",
+  "coleccionable-mural-005": "coleccionable-murales-1010"
  },
  "tambien": {
   "Pedido de vehículo": [

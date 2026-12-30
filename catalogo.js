@@ -459,7 +459,7 @@ async function list(){
 // Captura comunitaria del marcador enlazado, si la fuente del mapa la tiene.
 const fotos67=new Map(typeof atlasRows==='object'?atlasRows.filter(r=>r[6]).map(r=>[r[0],r[6]]):[]);
 let extra67={a:{},b:{},e:{},d:{},l:{},n:{}};const GH='https://gta6help.com/images/';
-const loadFotos=(()=>{let job;return()=>job||=fetch('datos-fotos.json?h=cc42f4812124',{signal:AbortSignal.timeout(25000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(o=>{
+const loadFotos=(()=>{let job;return()=>job||=fetch('datos-fotos.json?h=38c1900fc5dc',{signal:AbortSignal.timeout(25000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(o=>{
  for(const [k,v] of Object.entries(o.g))for(const n of v.split(' '))fotos67.set(k+'-'+n,'screenshots/gta6-'+k+'-'+n+'.webp');
  for(const [k,v] of Object.entries(o.o))fotos67.set(k,'screenshots/'+v);
  for(const k in extra67)extra67[k]=o[k]||{}
