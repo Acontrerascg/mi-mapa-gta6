@@ -5908,14 +5908,21 @@ draw5();
  let cx,cy,s,a,tilt,frame=0,w,h,ratio;
  const fingers=new Map(),clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
  function schedule(){if(d.open&&!frame)frame=requestAnimationFrame(paint)}
+ // Escala con la que cabe el mapa entero con la inclinación actual. Es el tope al alejar.
+ const whole7=()=>Math.min((d.clientWidth-20)/W,(d.clientHeight-40)/(H*Math.cos(tilt))),far7=()=>Math.min(8,whole7()*.92);
+ // Cuanto más lejos, menos se puede descentrar: así el mapa nunca se pierde de vista.
+ function hold7(){
+  const k=.5*Math.min(1,(8-s)/4),mx=clamp(W/2-d.clientWidth*k/s,0,W/2),my=clamp(H/2-d.clientHeight*k/(s*Math.cos(tilt)),0,H/2);
+  cx=clamp(cx,W/2-mx,W/2+mx);cy=clamp(cy,H/2-my,H/2+my)
+ }
  function pan(x,y){
   travelled61=true;y/=Math.cos(tilt);
   cx=clamp(cx-(x*Math.cos(a)+y*Math.sin(a))/s,0,W);
-  cy=clamp(cy-(-x*Math.sin(a)+y*Math.cos(a))/s,0,H)
+  cy=clamp(cy-(-x*Math.sin(a)+y*Math.cos(a))/s,0,H);if(s<8)hold7()
  }
  function change(mult=1,angle=0,pitch=0){
   if(mult!==1)travelled61=true;
-  s=clamp(s*mult,8,200);a+=angle;tilt=clamp(tilt+pitch,.26,1.16);schedule()
+  a+=angle;tilt=clamp(tilt+pitch,.26,1.16);s=clamp(s*mult,far7(),200);if(s<8)hold7();schedule()
  }
  function control(group,label,caption,fn){
   const b=btn(label,fn,group,'');b.title=caption;b.setAttribute('aria-label',caption);return b
@@ -5930,6 +5937,7 @@ draw5();
  const up=control(controls,'↑','Aumentar inclinación',()=>change(1,0,.15));
  const plus=control(tools,'+','Acercar en 3D',()=>change(1.4));
  const minus=control(tools,'−','Alejar en 3D',()=>change(1/1.4));
+ control(tools,'⛶','Ver mapa completo en 3D',()=>{travelled61=true;s=whole7();cx=W/2;cy=H/2;a=0;schedule()});
  control(tools,'⌖','Centrar en el edificio más cercano',()=>{
   let best=Infinity,nearest;
   for(const f of [...models60,...features.building]){
@@ -5980,6 +5988,8 @@ draw5();
   if(!available.length||available.length<rows.length||cx-rx<0||cy-ry<0||cx+rx>W||cy+ry>H){
    layer.paintGround(g,s,Math.round(Math.log2(s)),p,visible,false)
   }
+  const sea=sea7(rows,p);
+  if(sea!==p.sea){g.fillStyle=sea;g.fillRect(-9e3,-9e3,2e4,9e3);g.fillRect(-9e3,H,2e4,9e3);g.fillRect(-9e3,-1,9e3,H+2);g.fillRect(W,-1,9e3,H+2)}
   for(const r of rows){
    if(r.entry)g.drawImage(atlas61.color(r.entry,p),r.x,r.y,r.size+.65/s,r.size+.65/s);
    else request65(r)
@@ -6096,7 +6106,7 @@ draw5();
  // Lleva el encuadre al mapa 2D, también al cerrar con Escape o el botón Atrás.
  function leave65(){
   if(!travelled61)return;travelled61=false;
-  map.setView([-cy,cx],Math.min(7,Math.max(3,Math.log2(s))),{animate:false})
+  map.setView([-cy,cx],Math.min(7,Math.max(map.getMinZoom(),Math.log2(s))),{animate:false})
  }
  // ------------------------------------------------ escena WebGL2 ---
  let engine=null,tried65='',blocks65=null,shown65=0,target65=0,since65=0;
@@ -6119,6 +6129,18 @@ draw5();
   const c=document.createElement('canvas');c.width=Math.round(size[0]*pixels);c.height=Math.round(size[1]*pixels);
   const q=c.getContext('2d');q.fillStyle=p.sea;q.fillRect(0,0,c.width,c.height);q.setTransform(pixels,0,0,pixels,-x*pixels,-y*pixels);q.lineJoin=q.lineCap='round';
   const pad=8/pixels;layer.paintGround(q,pixels,z,p,f=>f.c>=x-pad&&f.a<=x+size[0]+pad&&f.d>=y-pad&&f.b<=y+size[1]+pad,false);return c
+ }
+ // Color del mar tomado del propio mapa, para que no se note dónde termina.
+ const seas7=new Map(),dot7=document.createElement('canvas').getContext('2d',{willReadFrequently:true});dot7.canvas.width=dot7.canvas.height=1;
+ function sea7(rows,p){
+  if(!layer.showBuildings||!layer.detail)return p.sea;
+  const key=[p.sea,p===cityStyle,theme,blue65.level].join('|');
+  if(!seas7.has(key)){
+   const r=rows.find(r=>r.entry&&r.x<=8&&r.x+r.size>8&&r.y<=8&&r.y+r.size>8);if(!r)return p.sea;
+   const im=atlas61.color(r.entry,p),k=im.width/r.size;
+   dot7.drawImage(im,(8-r.x)*k,(8-r.y)*k,1,1,0,0,1,1);seas7.set(key,'#'+[...dot7.getImageData(0,0,1,1).data].slice(0,3).map(v=>v.toString(16).padStart(2,'0')).join(''))
+  }
+  return seas7.get(key)
  }
  function scene65(gl,co,si,ct,st,rx,ry,p,visible){
   const start=performance.now(),limit=busy61?7:26,time=()=>performance.now()-start<limit,raster=layer.showBuildings&&layer.detail;
@@ -6173,12 +6195,12 @@ draw5();
   if(open||cx-rx<0||cy-ry<0||cx+rx>W||cy+ry>H)ground.unshift({key:'base|'+look,x:0,y:0,w:W,h:H,make:()=>vector65(p,0,0,[W,H],2,2.5)});
   const list=layer.showBuildings?near65(co,si,ct,st):[];
   const hidden=f=>{const x=(f.a+f.c)/2,y=(f.b+f.d)/2;return solid&&covered.some(r=>x>=r.x&&x<r.x+r.size&&y>=r.y&&y<r.y+r.size)};
-  const shapes=layer.showBuildings?blocks65.filter(f=>visible(f)&&!hidden(f)).map(f=>f.slot65):[];
+  const shapes=layer.showBuildings&&s>=3?blocks65.filter(f=>visible(f)&&!hidden(f)).map(f=>f.slot65):[];
   const blue=blue65.palette(p),block=blue?blue.block:game3?{roof:'#a9bfd4',light:'#8aa6c4',dark:'#6986aa',edge:'#526e90'}:[
    {roof:'#f7dfbf',light:'#ca997c',dark:'#98695d',edge:'#744c42'},{roof:'#a0c2dd',light:'#627e9c',dark:'#354767',edge:'#1b2941'},
    {roof:'#ffb8cc',light:'#cb729a',dark:'#814465',edge:'#4b203e'},{roof:'#bbbcc6',light:'#6a6977',dark:'#41414b',edge:'#16161c'}][theme];
   const scale=quality62.mode==='Low'?1:ratio;
-  const ok=gl.draw({w,h,ratio:scale,cx,cy,s,a,tilt,sea:p.sea,ground,relief,rise:rise65,shapes,block,
+  const ok=gl.draw({w,h,ratio:scale,cx,cy,s,a,tilt,sea:sea7(rows,p),ground,relief,rise:rise65,shapes,block,
    edge:blue?blue.edge:game3?'#526e90':p.curb,crisp:quality62.mode==='High',lines:quality62.mode!=='Low',busy:busy61,
    models:list.map(f=>{const [lo,hi,edge]=modelColors65(f,p),mine=entries65.has(f.id);return {i:models60.indexOf(f),lo,hi,edge:mine?accent65:edge,accent:mine}}),
    pads:padsOn&&s>=15&&layer.showBuildings?roofPads:[]});
@@ -6225,7 +6247,7 @@ draw5();
   const rx=(Math.abs(co)*w+Math.abs(si)*h/ct)/(2*s)+3,ry=(Math.abs(si)*w+Math.abs(co)*h/ct)/(2*s)+3;
   const visible=f=>f.c>=cx-rx&&f.a<=cx+rx&&f.d>=cy-ry&&f.b<=cy+ry;
   const depth=f=>si*(f.a+f.c)+co*(f.b+f.d);
-  let shapes=!gl&&layer.showBuildings?features.building.filter(f=>visible(f)&&!covered60.has(f)):[];
+  let shapes=!gl&&layer.showBuildings&&s>=3?features.building.filter(f=>visible(f)&&!covered60.has(f)):[];
   const blue=blue65.palette(p),[roof,light,dark,edge]=blue?[blue.block.roof,blue.block.light,blue.block.dark,blue.edge]:game3?['#a9bfd4','#8aa6c4','#6986aa','#526e90']:[
    ['#f7dfbf','#ca997c','#98695d','#744c42'],['#a0c2dd','#627e9c','#354767','#1b2941'],
    ['#ffb8cc','#cb729a','#814465','#4b203e'],['#bbbcc6','#6a6977','#41414b','#16161c']
@@ -6283,19 +6305,19 @@ draw5();
    const occupied=[];
    g.save();g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='#1f1128e0';g.fillStyle='#fffafe';
    for(const [name,x,y,z] of padsOn?[...(window.pads67||[]),...atlasNames]:atlasNames){
-    if(Math.log2(s)<z-.7)continue;
+    if(Math.max(0,Math.log2(s))<z-.7)continue;
     const u=x-202-cx,v=y-206-cy,X=w/2+s*(co*u-si*v),Y=h/2+s*ct*(si*u+co*v);
-    if(X<pad61+24||X>w-pad61-24||Y<pad61+146||Y>h-pad61-122||(X>w-96&&Y>h-264))continue;
+    if(X<pad61+24||X>w-pad61-24||Y<pad61+146||Y>h-pad61-122||(X>w-pad61-76&&Y>h-pad61-330))continue;
     g.font=z===0?'bold 14px "Barlow Semi Condensed",system-ui':'600 12px "Barlow Semi Condensed",system-ui';
-    const width=g.measureText(name).width/2+8;
+    const width=g.measureText(name).width/2+8;if(X+width>w-pad61-70&&Y>h-pad61-330)continue;
     if(X<width||X>w-width||occupied.some(([l,t,r])=>Math.abs(Y-t)<37&&Math.abs(X-l)<r+width))continue;
     occupied.push([X,Y,width]);g.strokeText(name,X,Y);g.fillText(name,X,Y)
    }
    g.restore()
   }
   north.textContent='N '+((Math.round(a*180/Math.PI)%360+360)%360)+'°';
-  plus.disabled=s>=200;minus.disabled=s<=8;up.disabled=tilt>=1.16;down.disabled=tilt<=.26;
-  help.textContent=!layer.showBuildings?'Activa Casas y edificios en Apariencia':count?'Arrastra para explorar · ⌖ Edificio cercano':'Sin edificios aquí · Toca ⌖ para ir al más cercano'
+  plus.disabled=s>=200;minus.disabled=s<=far7()*1.001;up.disabled=tilt>=1.16;down.disabled=tilt<=.26;
+  help.textContent=!layer.showBuildings?'Activa Casas y edificios en Apariencia':s<3?'Acerca para ver más edificios':count?'Arrastra para explorar · ⌖ Edificio cercano':'Sin edificios aquí · Toca ⌖ para ir al más cercano'
  }
  function gesture(){
   const [l,r]=[...fingers.values()];
