@@ -1,4 +1,4 @@
-/* My Leonida · catalogo-datos.js · revision 7.1.0
+/* My Leonida · catalogo-datos.js · revision 7.2.0
    Índice del catálogo. Lo genera qa/base_datos.py; las fichas están en datos-*.json y se piden al abrirlas.
    Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0. Selección, traducción y agrupación adaptadas. */
 const catalogoDatos={

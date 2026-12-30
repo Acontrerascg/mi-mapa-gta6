@@ -1,4 +1,4 @@
-/* My Leonida · extras.js · revision 7.1.0
+/* My Leonida · extras.js · revision 7.2.0
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
@@ -418,8 +418,8 @@ function bienvenida7(){
  if(done==='1'||done===null&&oldPrefs.opts&&!(opts.chapter===3&&!opts.unknown)||document.querySelector('dialog[open]'))return;
  const mark=v=>{try{localStorage.setItem(holaKey7,v)}catch{}};mark('0');
  const t=el('h2','¿Por qué capítulo vas?');t.id='holaTitulo7';
- hola7.replaceChildren(t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto y los nombres con spoilers, tapados.'));
- const pick=(c,texto)=>{opts.chapter=c;opts.unknown=true;opts.catUnknown=c?'mask':'show';mark('1');applyFilters();hola7.close();message(texto)};
+ hola7.replaceChildren(t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto. Los pasos de las misiones se abren solo si los tocas.'));
+ const pick=(c,texto)=>{opts.chapter=c;opts.unknown=true;opts.catUnknown='show';mark('1');applyFilters();hola7.close();message(texto)};
  const grid=el('div','','caps7');hola7.append(grid);
  for(const c of [1,2,3,4,5]){const b=btn(String(c),()=>pick(c,'Listo. Cámbialo en Ajustes cuando avances de capítulo.'),grid,'');b.setAttribute('aria-label','Capítulo '+c)}
  btn('Ya la terminé, mostrar todo',()=>pick(0,'Listo. Se muestra todo el mapa.'),hola7,'wide5 primary');

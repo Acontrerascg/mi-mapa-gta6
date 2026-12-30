@@ -1,4 +1,4 @@
-/* My Leonida · catalogo.js · revision 7.1.0
+/* My Leonida · catalogo.js · revision 7.2.0
    Catálogo por categorías, cargadas solo al abrirlas. El progreso usa el mismo guardado del
    mapa (encontrados y favoritos), así que entra en la copia, en Restaurar y en Supabase.
    Una ficha enlazada con un marcador existente comparte su estado y nunca lo duplica. */
@@ -15,7 +15,7 @@ const dataKey=key+'-catalogo-fichas-v1',oldKey=key+'-catalogo-v1',LIMIT=2500000;
 const datos=typeof catalogoDatos==='object'&&Array.isArray(catalogoDatos.categorias)?catalogoDatos:{categorias:[],origenes:{}};
 const cats=new Map(datos.categorias.map(c=>[c.id,c])),loaded=new Map(),waiting=new Map(),byRow=new Map(),byOrigin=new Map(),units=new Map();
 // Los nombres se ven de entrada. Quien quiera, los oculta desde el catálogo o Ajustes.
-if(opts.catNames!==1||!['mask','show','hide'].includes(opts.catUnknown)){opts.catUnknown='show';opts.catNames=1}
+if(opts.catNames!==2||!['mask','show','hide'].includes(opts.catUnknown)){opts.catUnknown='show';opts.catNames=2}
 const text=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const https=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}};
 const zoneCache=new Map();
@@ -124,7 +124,7 @@ try{
  if(raw&&!blocked){const o=JSON.parse(raw),ok=v=>(Array.isArray(v)?v:[]).filter(i=>/^[a-z0-9][a-z0-9-]{2,79}$/.test(i));if(change(()=>{for(const i of ok(o.have))found.add('cat:'+i);for(const i of ok(o.star))favorites.add('cat:'+i)}))localStorage.removeItem(oldKey)}
 }catch{}
 // ----------------------------------------------------------- spoilers ---
-const revealed=new Set();
+const revealed=new Set(),abiertos7=new Set(),conVelo=f=>f.obtener.length>0&&(f.tipo==='mision'||!!f.pasos);
 const future=f=>opts.chapter!==0&&f.capitulo!==null&&f.capitulo>opts.chapter;
 const unknown=f=>f.capitulo===null;
 const seen=f=>!future(f)&&!(unknown(f)&&opts.catUnknown==='hide');
@@ -607,6 +607,23 @@ function recorrido(f){
 function verPaso(f,p){showPins([f],f.nombre);map.setView([206-p.y,p.x-202],5.8,{animate:false});refresh()}
 function abrirPaso(f,i){view=null;show(f);d.querySelector('#paso7-'+i)?.scrollIntoView({block:'center'})}
 let volver=null,detalle7=false;
+// Lo que hay en un sitio del mapa: foto pequeña y nombre. Al volver de una ficha se regresa aquí, a la misma altura.
+function enLugar(nombre,rows,atras){
+ let hasta=50,y=0;
+ const pintar=()=>{
+  view=null;top(nombre,atras);const box=el('div','','list65'),fotos=el('p','','credit66 fotos7');fotos.lang='en';d.append(box,fotos);let k=0;
+  const add=()=>{
+   for(;k<Math.min(hasta,rows.length);k++){const r=rows[k],b=btn('',()=>{y=d.scrollTop;show(r,pintar)},box);b.append(mini(r),el('span',title(r)),el('small',masked(r)?'':r.clase||tipos[r.tipo][0]))}
+   if(k<rows.length){const b=btn('Ver más · '+(rows.length-k),()=>{b.remove();hasta+=50;add()},box)}
+   creditoFotos(fotos,rows.slice(0,k))
+  };add();d.scrollTop=y
+ };pintar()
+}
+function mini(f){
+ const i=el('i','','mini7'),q=!masked(f)&&imagenes(f)[0];i.setAttribute('aria-hidden','true');i.append(el('span',tipos[f.tipo][1]));
+ if(q){const g=new Image();g.alt='';g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onload=()=>i.classList.add(q[2]?'pieza':'foto');g.onerror=()=>g.remove();g.src=q[0];i.append(g)}
+ if(done(f))i.append(el('b','✓'));return i
+}
 function show(f,from){
  if(show.id!==f.id){show.id=f.id;detalle7=false}
  volver=from||null;
@@ -644,10 +661,14 @@ function show(f,from){
   d.append(el('h3','Qué cambia según quién lo hace'));const g=el('div','','outcome65');d.append(g);
   for(const v of f.resultados){const c=el('section','',v.con);c.append(el('b',quien[v.con]));if(v.texto)c.append(el('p',v.texto));if(v.recompensa)c.append(el('small','Recompensa: '+v.recompensa));g.append(c)}
  }
- if(f.pasos){
-  d.append(el('h3',comoTitulo(f)));const g=el('div','','qualityOptions62 pasos7'),o=el('ol','');g.setAttribute('role','group');g.setAttribute('aria-label','Nivel de detalle');d.append(g,o);
-  const poner=()=>{o.replaceChildren(...(detalle7?f.pasos:f.obtener).map(s=>el('li',s)));[...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',!!i===detalle7))};
-  btn('Pasos superficiales',()=>{detalle7=false;poner()},g,'');btn('Pasos detallados',()=>{detalle7=true;poner()},g,'');poner()
+ const velo=conVelo(f);
+ if(velo||f.pasos){
+  d.append(el('h3',comoTitulo(f)));const caja=el('section','',velo?'velo7':''),g=el('div','','qualityOptions62 pasos7'),o=el('ol','');g.setAttribute('role','group');g.setAttribute('aria-label','Nivel de detalle');d.append(caja);caja.append(g,o);
+  // Los pasos empiezan tapados: el título se ve, y cada quien decide si los abre. Tocar otra vez el mismo botón los tapa.
+  const aviso=el('p','🔒 Los pasos están ocultos porque pueden revelar la historia.');if(velo)g.before(aviso);
+  const poner=()=>{const v=!velo||abiertos7.has(f.id);aviso.hidden=v;o.hidden=!v;o.replaceChildren(...(v?detalle7&&f.pasos||f.obtener:[]).map(s=>el('li',s)));[...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',v&&(!f.pasos||!!i===detalle7)));for(const p of d.querySelectorAll('.ruta7 p'))p.hidden=!v};
+  const elegir=on=>{if(velo&&abiertos7.has(f.id)&&(!f.pasos||detalle7===on))abiertos7.delete(f.id);else{abiertos7.add(f.id);detalle7=on}poner()};
+  if(f.pasos){btn('Pasos superficiales',()=>elegir(false),g,'');btn('Pasos detallados',()=>elegir(true),g,'')}else btn('Ver los pasos',()=>elegir(false),g,'');poner()
  }
  else if(f.obtener.length===1)line(comoTitulo(f),f.obtener[0]);
  else if(f.obtener.length){d.append(el('h3',comoTitulo(f)));const o=el('ol','');for(const s of f.obtener)o.append(el('li',s));d.append(o)}
@@ -756,8 +777,7 @@ function juntar(quiere){
    if(one){view=null;show(f);return}
    const spread=items.some(i=>i.u.x!==items[0].u.x||i.u.y!==items[0].u.y);
    if(spread&&map.getZoom()<6){map.fitBounds(items.map(i=>[206-i.u.y,i.u.x-202]),{padding:[70,70],maxZoom:Math.max(6,map.getZoom()+1),animate:false});return}
-   top(zoneName(items[0].u)||'En este lugar');const box=el('div','','list65');d.append(box);let n=0;
-   const add=()=>{for(const r of rows.slice(n,n+50)){const b=btn('',()=>{view=null;show(r)},box);b.append(el('i',done(r)?'✓':tipos[r.tipo][1]),el('span',title(r)),el('small',masked(r)?'':r.clase||tipos[r.tipo][0]))}n+=50;if(n<rows.length){const b=btn('Ver más · '+(rows.length-n),()=>{b.remove();add()},box)}};add()
+   enLugar(zoneName(items[0].u)||'En este lugar',rows)
   }])
  }
 }
@@ -768,7 +788,7 @@ eligible=p=>eligibleBefore(p)&&!(drawing&&(pins&&(pins.length>1||solo())||covere
 // Desde un marcador del mapa se llega a su ficha.
 const link=btn('Ver ficha del catálogo',async()=>{
  const p=chosen;link.disabled=true;
- try{for(const id of datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||[])await load(id);const rows=(byOrigin.get(p.id)||[]).filter(seen);if(!rows.length)$('warning').textContent='No hay una ficha visible para este lugar.';else{info.close();view=null;if(rows.length===1)show(rows[0]);else{top(p.title);const box=el('div','','list65');d.append(box);for(const r of rows.slice(0,200)){const b=btn('',()=>{view=null;show(r)},box);b.append(el('i',done(r)?'✓':tipos[r.tipo][1]),el('span',title(r)),el('small',masked(r)?'':r.clase||''))}}}}
+ try{for(const id of datos.origenes[/^L\d+$/.test(p.id)?'L':p.id.replace(/-[^-]*$/,'')]||[])await load(id);const rows=(byOrigin.get(p.id)||[]).filter(seen);if(!rows.length)$('warning').textContent='No hay una ficha visible para este lugar.';else{info.close();view=null;const atras=()=>{d.close();detail(p)};if(rows.length===1)show(rows[0],atras);else enLugar(p.title,rows,atras)}}
  catch{$('warning').textContent='No se pudo cargar el catálogo. Revisa la conexión.'}finally{link.disabled=false}
 },$('addroute').closest('.row').parentElement,'');link.id='verFicha66';$('more').before(link);
 const detailBefore=detail;detail=p=>{detailBefore(p);

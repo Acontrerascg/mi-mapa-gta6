@@ -1,4 +1,4 @@
-/* My Leonida · idioma.js · revision 7.1.0
+/* My Leonida · idioma.js · revision 7.2.0
    Español o inglés. El programa se escribe en español; en inglés se sustituye cada texto
    al mostrarse con datos-idioma-en.json, que solo se descarga si se elige ese idioma. */
 'use strict';
@@ -47,7 +47,7 @@ const en7=(()=>{
   const w=document.createTreeWalker(root,5);for(let n=root;n;n=w.nextNode())n.nodeType===3?text(n):attr(n)
  }
  for(const k of ['alert','confirm','prompt']){const f=window[k].bind(window);window[k]=(m,...a)=>f(api.tr(String(m)),...a)}
- fetch('datos-idioma-en.json?h=ed954efe5b73').then(r=>{if(!r.ok)throw Error();return r.json()}).then(o=>{
+ fetch('datos-idioma-en.json?h=281c14c9ecea').then(r=>{if(!r.ok)throw Error();return r.json()}).then(o=>{
   dict=o.d;rules=o.r.map(([a,b])=>[RegExp('^'+a+'$','su'),b]);api.ready=true;cache.clear();missing.clear();walk(document.body);
   new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')text(m.target);else if(m.type==='attributes')attr(m.target);else for(const n of m.addedNodes)walk(n)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs})
  }).catch(()=>message('English could not be loaded. Check your connection.'));

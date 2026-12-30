@@ -196,7 +196,7 @@ html,body{background:var(--map-sea);overscroll-behavior:none}
 .painting5 .offer62,body:has(dialog[open]) .offer62{display:none}
 @media(max-height:500px){.offer62{left:max(12px,env(safe-area-inset-left));max-width:calc(100% - 180px);margin:0;right:auto}}
 
-/* 7.1.0 · Intensidad del azul y lienzo WebGL2 */
+/* 7.2.0 · Intensidad del azul y lienzo WebGL2 */
 .bluePreview65{margin:9px 0 2px;border-radius:14px;overflow:hidden;line-height:0;border:1px solid #ffffff2b}
 .bluePreview65 svg{width:100%;height:auto;display:block}
 .blueRow65{display:flex;align-items:center;gap:10px}
@@ -390,7 +390,7 @@ dialog .switch small,dialog .poi6 small,.cats66 button small,dialog .family6 sma
 @media(max-width:999px),(max-height:500px){#seal67{left:var(--x67,186px);right:auto;top:var(--y67,42px);bottom:auto;width:var(--w67,30px);transform:translateY(-50%)}#seal67 svg{width:100%;margin:0}#seal67 b{display:none}#seal67.on{opacity:.62}}
 @media(prefers-reduced-motion:reduce){#seal67{transition:none!important}}
 
-/* 7.1.0 · salida del 3D, puntos propios, guía e idioma */
+/* 7.2.0 · salida del 3D, puntos propios, guía e idioma */
 #orbitView .head3 button{min-width:max-content;padding:0 15px;font-size:16px;box-shadow:0 0 0 3px #ffffff38}
 #map.leaflet-grab{cursor:grab}#map.leaflet-dragging,.leaflet-dragging .leaflet-grab{cursor:grabbing}body:has(#cancel:not([hidden])) #map{cursor:crosshair}
 .mine7{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2b1430;border:3px solid var(--c);box-shadow:0 0 0 1.5px #fff,0 3px 8px #0008;font-size:18px;line-height:1;flex:none}
@@ -451,3 +451,7 @@ dialog .switch small,dialog .poi6 small,.cats66 button small,dialog .family6 sma
 .mapa7.breve span{opacity:0}.mapa7.breve a{pointer-events:none}:is(body,#orbitView) .mapa7.breve button{opacity:1;pointer-events:auto;cursor:pointer}.mapa7 button:focus-visible{outline:2px solid #fff!important}
 @media(min-width:900px){.mapa7{bottom:var(--bottom5)}}@media(prefers-reduced-motion:reduce){.mapa7 *{transition:none!important}}
 :is(#catalogo65,#results,dialog) .arriba7{width:34px;height:34px;min-width:0;min-height:34px;margin:-34px 0 0 auto;font-size:17px;opacity:.55;transition:opacity .15s}:is(#catalogo65,#results,dialog) .arriba7::after{content:'';position:absolute;inset:-6px;border-radius:50%}:is(#catalogo65,#results,dialog) .arriba7:is(:hover,:focus-visible,:active){opacity:1}@media(max-width:580px),(max-height:500px){:is(#catalogo65,#results,dialog) .arriba7{width:32px;height:32px;min-height:32px;margin-top:-32px;font-size:16px}.arriba7::after{inset:-7px}}
+.franja7 :is(#map,body>.glass5,body>.float){position:fixed}.franja7 body{height:100%}
+.velo7 .qualityOptions62{margin-top:8px}.velo7>p{margin:6px 2px 0;opacity:.85}
+#catalogo65 .list65 .item:has(.mini7){grid-template-columns:58px minmax(0,1fr);column-gap:12px;padding:8px 12px}.mini7{position:relative;width:58px;height:58px;display:grid;place-items:center;border-radius:13px;background:#ffffff12}.list65 .mini7{font-size:25px}.mini7 img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;opacity:0}.mini7:is(.foto,.pieza) img{opacity:1}.mini7:is(.foto,.pieza) span{visibility:hidden}.mini7.pieza{background:#e9e2e8}.mini7.pieza img{object-fit:contain;padding:4px}.mini7 b{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#35d39d;color:#06251a;font-size:13px}
+#catalogo65 .media67 small a{color:inherit}:root #info .close{font-size:28px}
