@@ -46,14 +46,14 @@ function load(id){
  if(!waiting.has(id)){
   const c=cats.get(id);
   waiting.set(id,(async()=>{
-   const r=await fetch(c.archivo+'?h='+c.hash,{signal:AbortSignal.timeout(25000)});
+   const fotos=loadFotos(),r=await fetch(c.archivo+'?h='+c.hash,{signal:AbortSignal.timeout(25000)});
    if(!r.ok)throw Error('HTTP '+r.status);
-   return index(expand(await r.json(),id),id)
+   const o=await r.json();await fotos;return index(expand(o,id),id)
   })().finally(()=>waiting.delete(id)))
  }
  return waiting.get(id)
 }
-const loadAll=()=>Promise.all([...cats.keys()].map(load)),loadExtra=()=>loadRadio();
+const loadAll=()=>Promise.all([...cats.keys()].map(load)),loadExtra=()=>Promise.all([loadRadio(),loadFotos()]);
 // Fichas propias cargadas a mano desde un archivo JSON.
 function clean(r){
  if(!r||typeof r!=='object')return 'no es una ficha';
@@ -415,21 +415,35 @@ async function list(){
    if(masked(f))return words.every(w=>textKey(tipos[f.tipo][0]+' '+where(f).join(' ')).includes(w));
    const k=keyOf(f),z=textKey(where(f).join(' '));return words.every(w=>k.includes(w)||z.includes(w))
   });
+  if(id==='B'||id==='C')shown=[...shown.filter(articulo),...shown.filter(f=>!articulo(f))];
   const p=pieces(shown),n1=p.filter(done).length;
   info.textContent=!shown.length?'Sin resultados con estos filtros.':id==='E'?shown.length+' avistamientos · '+n1+' completados':n1+' de '+p.length+(p.length<shown.length?' piezas · '+shown.length+' ubicaciones':' hechos');
   if(hidden)info.textContent+=' · '+hidden+' ocultas por spoilers';
   const located=shown.filter(f=>f.ubicaciones.length).length;pin.hidden=!located;pin.textContent='Ver '+located.toLocaleString('es')+' en el mapa';
   box.replaceChildren();box.classList.toggle('dense67',id==='K');if(id==='K'){hideouts(shown,box);return}
-  for(const f of shown.slice(0,v.limit)){
+  tarjetas(0)
+ }
+ // «Ver más» añade tarjetas al final; las que ya están no se rehacen.
+ function tarjetas(from){
+  for(const f of shown.slice(from,v.limit)){
    const ok=done(f),b=btn('',()=>show(f),box),t=el('div','','text67');b.append(media(f),t);t.append(el('span',title(f)));b.classList.toggle('done66',ok);
    t.append(el('small',[masked(f)?'':f.tipo==='aereo'?(isHeli(f)?'Helicóptero':'Avión')+(/Aeronave/.test(f.clase)?'':' · '+f.clase):f.clase||f.marca||tipos[f.tipo][0],where(f).slice(0,2).join(', '),f.capitulo?'Cap. '+f.capitulo:'',f.perdible?'⚠ Perdible':''].filter(Boolean).join(' · ')))
   }
-  if(shown.length>v.limit)btn('Ver más · '+(shown.length-v.limit).toLocaleString('es'),()=>{v.limit+=60;const y=d.scrollTop;draw();d.scrollTop=y},box)
+  if(shown.length>v.limit)btn('Ver más · '+(shown.length-v.limit).toLocaleString('es'),e=>{const n=v.limit;v.limit+=60;e.currentTarget.remove();tarjetas(n);box.children[n]?.focus({preventScroll:true})},box)
  }
  if(id!=='*'&&id!=='N'&&cats.get(id).nota)d.append(el('p',cats.get(id).nota));d.append(credit());draw();if(v.y){d.scrollTop=v.y;v.y=0}
 }
 // Captura comunitaria del marcador enlazado, si la fuente del mapa la tiene.
-const photo67=id=>{const p=byId.get(id);return p?.photo&&/^screenshots\/[a-zA-Z0-9._-]+$/.test(p.photo)?{url:'https://gta6.fbritoferreira.com/'+p.photo}:null};
+const fotos67=new Map(typeof atlasRows==='object'?atlasRows.filter(r=>r[6]).map(r=>[r[0],r[6]]):[]);
+let extra67={a:{},b:{},e:{}};const GH='https://gta6help.com/images/';
+const loadFotos=(()=>{let job;return()=>job||=fetch('datos-fotos.json?h=aba868f30186',{signal:AbortSignal.timeout(25000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(o=>{
+ for(const [k,v] of Object.entries(o.g))for(const n of v.split(' '))fotos67.set(k+'-'+n,'screenshots/gta6-'+k+'-'+n+'.webp');
+ for(const [k,v] of Object.entries(o.o))fotos67.set(k,'screenshots/'+v);
+ extra67={a:o.a||{},b:o.b||{},e:o.e||{}}
+}).catch(()=>{job=null})})();
+const photo67=id=>{const p=fotos67.get(id);return p&&/^screenshots\/[a-zA-Z0-9._-]+$/.test(p)?{url:'https://gta6.fbritoferreira.com/'+p}:null};
+// En estas fichas el punto es la tienda: la captura enseña el lugar, no el artículo.
+const deTienda=new Set(['ropa','gorra','calzado','lentes','peinado','tatuaje','accesorio','tuneo','arma']);
 const shot=ids=>{for(const id of ids){const p=photo67(id);if(p)return p}return null};
 function goTo(p){d.close();catalog.close();map.setView([206-p.y,p.x-202],5.8,{animate:false});refresh();
  spot67.clearLayers();L.marker([206-p.y,p.x-202],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:'spot67',iconSize:[58,58],html:''})}).addTo(spot67);message(p.name);clearTimeout(goTo.t);goTo.t=setTimeout(()=>spot67.clearLayers(),15000)}
@@ -493,11 +507,24 @@ function veil(after){
  const l=el('label','','switch veil67'),i=el('input','');i.type='checkbox';i.checked=opts.catUnknown==='mask';i.onchange=()=>{veilSet(i.checked);after?.()};
  l.append(i,el('span','🙈 Ocultar nombres con spoilers'));return l
 }
+// Imagen del artículo en su fuente: se muestra desde allí, no se copia al sitio.
+const articulo=f=>(f=>f&&GH+f)(extra67.a[f.id]||extra67.b[f.id])||f.ver?.map(v=>v[0]).find(u=>/^https:\/\/gta6help\.com\/images\/[\w./-]+\.(webp|png|jpe?g)$/.test(u))||'';
 function media(f,hero){
- const m=el('div','','media67 t-'+f.tipo+(hero?' hero':'')),i=el('i',isHeli(f)?'🚁':tipos[f.tipo][1]),p=!masked(f)&&(f.fotos?.[0]||shot(f.ubicaciones.map(u=>u.origen)));i.setAttribute('aria-hidden','true');m.append(i);
- if(p){const g=new Image();g.alt=f.nombre;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>g.remove();g.src=p.url;m.append(g)}
- else if(hero)m.append(el('small','Foto pendiente'));
- if(p&&hero&&!f.fotos?.[0])m.append(el('small','Open GTA 6 Map · captura comunitaria'));
+ const m=el('div','','media67 t-'+f.tipo+(hero?' hero':'')),i=el('i',isHeli(f)?'🚁':tipos[f.tipo][1]),lista=[],pie=hero&&el('small','');i.setAttribute('aria-hidden','true');m.append(i);
+ if(!masked(f)){
+  const a=articulo(f),l=(hero||!deTienda.has(f.tipo))&&shot(f.ubicaciones.map(u=>u.origen));
+  if(a)lista.push([a,(extra67.b[f.id]?'Modelo base, no esta versión · ':/\/wildlife\//.test(a)?'La especie de este punto · ':'')+'GTA6Help · imagen del juego',/\/images\/(clothing|weapons)\//.test(a)]);
+  if(f.fotos?.[0])lista.push([f.fotos[0].url,'']);
+  if(l)lista.push([l.url,(deTienda.has(f.tipo)?'Foto del lugar donde se consigue · ':'')+'Open GTA 6 Map · captura comunitaria']);
+  const o=!lista.length&&extra67.e[f.id]&&photo67(extra67.e[f.id]);if(o)lista.push([o.url,'Ejemplo de otro punto igual · Open GTA 6 Map'])
+ }
+ // Si una imagen no carga, prueba la siguiente; al final queda el icono.
+ const poner=()=>{
+  const q=lista.shift();m.classList.toggle('pieza',!!q?.[2]);
+  if(!q){if(pie)pie.textContent=masked(f)?'Foto oculta por spoiler':f.ver?.length?'Foto en la fuente, más abajo':'Sin foto publicada';return}
+  const g=new Image();g.alt=f.nombre;g.loading='lazy';g.decoding='async';g.referrerPolicy='no-referrer';g.onerror=()=>{g.remove();poner()};g.src=q[0];i.after(g);if(pie)pie.textContent=q[1]
+ };
+ if(pie)m.append(pie);poner();
  if(done(f))m.append(el('b','✓'));if(starred(f))m.append(el('b','★','star'));if(ultimate(f)&&!masked(f))m.append(el('u','ULTIMATE'));return m
 }
 const back=()=>view?list():home();
@@ -547,6 +574,7 @@ function show(f,from){
   d.append(el('p',(f.ubicaciones.length===1?'':'Lugares alternativos o avistamientos. ')+where(f).slice(0,6).join(', ')+'. '+(f.ubicaciones.some(u=>u.aprox)?f.tipo==='entrada'?'Marca el edificio, no la puerta.':'Zona aproximada, no un punto exacto.':'El punto es el que marcó la fuente.')))
  }else{d.append(el('p','La fuente no publica un punto exacto.'));btn('Marcar un lugar yo mismo',()=>{d.close();moving={name:f.nombre.slice(0,80),category:'Personalizado',note:[tipos[f.tipo][0],f.tienda].filter(Boolean).join(' · ').slice(0,500)};$('cancel').hidden=false;message('Toca el lugar para guardarlo en Mis puntos',true)},d,'wide5')}
  if(f.cat!=='X')btn('Compartir ficha',()=>compartir65({ficha:f.id},f.nombre),d,'wide5');
+ if(f.cat!=='X')btn('⚑ Reportar un error',()=>reportar7(f.nombre,['Ficha: '+f.id,'Tipo: '+f.tipo]),d,'wide5');
  const src=el('details','','family6');src.append(el('summary','Fuentes · '+f.fuentes.length));d.append(src);
  src.append(el('p',{confirmado:'Respaldo oficial o dos fuentes independientes sobre el dato principal.',probable:'Una fuente útil o respaldo parcial. No certifica cada detalle.','sin-confirmar':'Dato dudoso o con poco contexto.'}[f.confianza]));
  for(const s of f.fuentes){const p=el('p',''),a=el('a',s.nombre+(s.oficial?' (oficial)':''));a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);src.append(p)}

@@ -327,4 +327,68 @@ const settings7=settings;settings=()=>{
  if(!full7.hidden)btn('🖥️ '+(document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'),()=>{catalog.close();toggle7()},row,'');btn('💻 App de escritorio',()=>{catalog.close();desktop7()},row,'')
 };
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!back67.hidden&&!document.querySelector('dialog[open]'))clean67(false)});
+// ------------------------------------------ lanzamiento: reportes, privacidad y bienvenida ---
+const avisos7='https://github.com/Acontrerascg/mi-mapa-gta6/issues/new';
+// Abre un aviso ya relleno. Solo lleva datos de la ficha o del punto; nunca notas ni puntos propios.
+function reportar7(que,datos=[]){
+ const u=new URL(avisos7);u.searchParams.set('title','Error: '+que);
+ u.searchParams.set('body',['**¿Qué está mal?**','','','**¿Cómo lo sabes?** (captura o enlace)','','','---',...datos,'Versión: '+version65+' · Idioma: '+document.documentElement.lang,'_Este aviso es público. No escribas datos personales._'].join('\n'));
+ window.open(u,'_blank','noopener')
+}
+const mark7=btn('⚑ Reportar un error',()=>reportar7(chosen.title,['Punto: '+chosen.id,'Coordenadas: '+chosen.x.toFixed(2)+', '+chosen.y.toFixed(2)]),info,'wide5');mark7.id='reportar7';
+const aviso7=el('dialog','');aviso7.id='aviso7';aviso7.setAttribute('aria-labelledby','avisoTitulo7');document.body.append(aviso7);
+function privacidad7(){
+ aviso7.replaceChildren();const h=el('header',''),t=el('h2','Privacidad y aviso legal');t.id='avisoTitulo7';h.append(t);const x=btn('×',()=>aviso7.close(),h,'close');x.setAttribute('aria-label','Cerrar');aviso7.append(h);
+ const add=(titulo,...textos)=>{aviso7.append(el('h3',titulo));for(const p of textos)aviso7.append(el('p',p))};
+ add('Aviso legal','My Leonida es un proyecto de fans, gratuito y no oficial. No tiene relación con Rockstar Games ni con Take-Two Interactive, que son dueños del juego, sus marcas y sus imágenes.','Los datos vienen de la comunidad y pueden tener errores.');
+ add('Lo que se queda en tu dispositivo','Tus puntos, notas, favoritos, progreso y ajustes se guardan en este navegador. Sin cuenta, nadie más los recibe.');
+ add('Si creas una cuenta','Se guardan tu correo, tu contraseña protegida y una copia de tus puntos, notas, favoritos y progreso. Sirven solo para sincronizar tus dispositivos. El servicio que los aloja es Supabase.','Puedes borrar la cuenta y su copia cuando quieras en Ajustes, con la sesión iniciada.');
+ add('Otros sitios','La página está en GitHub Pages. El mapa y las fotos se cargan desde GitHub, Open GTA 6 Map y GTA6Help. Como cualquier sitio web, esos servicios reciben tu dirección IP al pedir una imagen.','My Leonida no tiene anuncios ni herramientas de análisis.');
+ add('Preguntas y errores','Escríbenos con «Reportar un error». Los avisos son públicos en GitHub y necesitas una cuenta de GitHub. No incluyas datos personales.');
+ btn('⚑ Reportar un error',()=>reportar7('general'),aviso7,'wide5');
+ if(!aviso7.open)aviso7.showModal();aviso7.scrollTop=0
+}
+aviso7.onclick=e=>{if(e.target===aviso7)aviso7.close()};
+const settingsAntes7=settings;settings=()=>{
+ settingsAntes7();const box=el('section','','acerca7');results.append(box);box.append(el('h3','Acerca de My Leonida'),el('p','Mapa de fans gratuito, sin relación con Rockstar Games.'));
+ const row=el('div','','row');box.append(row);btn('⚑ Reportar un error',()=>reportar7('general'),row,'');btn('Privacidad y aviso legal',()=>{catalog.close();privacidad7()},row,'')
+};
+// Borrar la cuenta necesita la función de supabase-borrar-cuenta.sql en el proyecto.
+const cloudAntes7=cloudSettings;cloudSettings=parent=>{
+ cloudAntes7(parent);if(!session)return;
+ const box=el('details','','borrar7');box.append(el('summary','Borrar mi cuenta'));$('cloud').append(box);
+ box.append(el('p','Se borran para siempre tu correo y la copia de la nube. Lo que hay en este dispositivo no se toca.'));
+ const word=el('input','');word.placeholder='Escribe BORRAR';word.setAttribute('aria-label','Escribe BORRAR para confirmar');word.autocomplete='off';word.maxLength=12;box.append(word);
+ const say=el('p','');say.setAttribute('role','status');
+ const go=btn('Borrar mi cuenta para siempre',async()=>{
+  if(busy||!session||word.value.trim().toUpperCase()!=='BORRAR')return;
+  busy=true;go.disabled=true;say.textContent='Borrando…';let gone=false;
+  try{
+   const r=await fetch(cloudConfig.url+'/rest/v1/rpc/borrar_mi_cuenta',{method:'POST',headers:{apikey:cloudConfig.publishable,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+   gone=r.ok;if(!gone)say.textContent=r.status===401?'La sesión caducó. Inicia sesión otra vez y repite.':r.status===404?'El borrado todavía no está activado en el servidor. Avísanos con «Reportar un error», sin escribir tu correo.':'No se pudo borrar. Inténtalo más tarde.'
+  }catch{say.textContent='Sin conexión con el servicio. Tu cuenta puede seguir activa.'}
+  finally{busy=false;go.disabled=word.value.trim().toUpperCase()!=='BORRAR'}
+  if(gone){session=baseline=version=conflict=null;clearTimeout(cloudTimer);openCatalog('settings');message('Cuenta borrada. Tus puntos siguen en este dispositivo.')}
+ },box,'danger');go.disabled=true;word.oninput=()=>go.disabled=word.value.trim().toUpperCase()!=='BORRAR';box.append(say)
+};
+// Primera apertura: pregunta por el capítulo. Antes se entraba en el 3 y se ocultaban miles de puntos sin avisar,
+// así que también se pregunta una vez a quien sigue con ese ajuste de fábrica. Los demás conservan el suyo.
+const hola7=el('dialog','');hola7.id='hola7';hola7.setAttribute('aria-labelledby','holaTitulo7');document.body.append(hola7);
+const holaKey7=key+'-bienvenida';
+function bienvenida7(){
+ let done=null;try{done=localStorage.getItem(holaKey7)}catch{return}
+ if(done==='1'||done===null&&oldPrefs.opts&&!(opts.chapter===3&&!opts.unknown)||document.querySelector('dialog[open]'))return;
+ const mark=v=>{try{localStorage.setItem(holaKey7,v)}catch{}};mark('0');
+ const t=el('h2','¿Por qué capítulo vas?');t.id='holaTitulo7';
+ hola7.replaceChildren(t,el('p','Así My Leonida no te arruina la historia. Lo confirmado para después queda oculto y los nombres con spoilers, tapados.'));
+ const pick=(c,texto)=>{opts.chapter=c;opts.unknown=true;opts.catUnknown=c?'mask':'show';mark('1');applyFilters();hola7.close();message(texto)};
+ const grid=el('div','','caps7');hola7.append(grid);
+ for(const c of [1,2,3,4,5]){const b=btn(String(c),()=>pick(c,'Listo. Cámbialo en Ajustes cuando avances de capítulo.'),grid,'');b.setAttribute('aria-label','Capítulo '+c)}
+ btn('Ya la terminé, mostrar todo',()=>pick(0,'Listo. Se muestra todo el mapa.'),hola7,'wide5 primary');
+ hola7.append(el('p','Puedes cambiarlo cuando quieras en Ajustes.'));
+ const foot=el('footer','');hola7.append(foot);foot.append(el('small','Mapa de fans gratuito, sin relación con Rockstar Games.'));btn('Privacidad',privacidad7,foot,'');
+ // Cerrarla sin elegir deja los ajustes como estaban; vuelve a preguntar la próxima vez.
+ hola7.showModal()
+}
 refresh();openLink65();
+bienvenida7();

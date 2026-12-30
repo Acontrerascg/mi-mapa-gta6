@@ -24,7 +24,7 @@ Apariencia → Intensidad del azul tiene Original, Realzado (inicial) y Fuerte. 
 
 ## Guía
 
-El botón Guía abre tres pestañas. **Catálogo** tiene 8.150 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
+El botón Guía abre tres pestañas. **Catálogo** tiene 8.150 fichas repartidas en Tiendas, Actividades, Misiones y encuentros, Secretos y Mis puntos; la ropa, los accesorios, las armas y parte de los vehículos muestran la imagen del artículo enlazada desde GTA6Help, y otras fichas una captura comunitaria de Open GTA 6 Map. **Tips** reúne controles, consejos, dinero, romance, trofeos y pesca. En Tips están también **TV y consola**, que calcula los ajustes por combinación, y **Radio**, con `datos-radio.json`. **Cómo usar** explica cada sección y cada icono, con «Probar» para abrirlos. `catalogo-datos.js` es el índice y `datos-*.json` guarda una categoría por archivo, que se descarga solo al abrirla y queda disponible sin conexión. «Guardar todo el catálogo» descarga el resto.
 
 El avance y los favoritos usan el guardado de siempre: entran en Exportar, Restaurar y Supabase con el prefijo `cat:`. Si una ficha equivale a un marcador del mapa, ambos comparten estado. Las cartas repetidas cuentan una vez.
 
@@ -55,3 +55,9 @@ Opcionalmente crea un proyecto dedicado de Supabase, ejecuta supabase.sql una ve
 ## Créditos
 
 Datos de [Open GTA 6 Map, fbritoferreira](https://github.com/fbritoferreira/gta6), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selección y compactación de locations.json, etiquetas aproximadas de places.json y districts.json, adaptación de land, surface, roads y rails. Las imágenes se enlazan desde la fuente y pertenecen a sus respectivos titulares. [Murales](https://www.powerpyx.com/gta-6-all-1010-mural-locations) y [No Flushers](https://gameta.gg/gta6/guides/the-final-flush/). Proyecto de fans independiente. Leaflet y atribuciones originales en index.html. earcut de Mapbox, licencia ISC. Detalle en LICENCIAS.txt. El catálogo selecciona, traduce y agrupa Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0, junto con las guías citadas en cada ficha.
+
+## Lanzamiento
+
+- **Borrar cuenta:** ejecuta `supabase-borrar-cuenta.sql` una vez en Supabase → SQL Editor. Hasta entonces el botón avisa de que no está activado.
+- **Reportar un error:** abre un Issue ya relleno en este repositorio. Los Issues tienen que estar activados en Settings → General → Features.
+- **Vista previa al compartir:** `compartir.jpg` y las etiquetas `og:` de `index.html`.

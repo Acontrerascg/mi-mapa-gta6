@@ -40,7 +40,7 @@ THIS SOFTWARE.
    Licencia: https://creativecommons.org/licenses/by/4.0/
 
 Las alturas, el relieve y los bloques ilustrativos son aproximaciones de la comunidad.
-Proyecto de fans independiente, sin relación con los titulares del juego.
+Proyecto de fans independiente, sin relación con Rockstar Games ni Take-Two Interactive.
 
 Tipografías · Barlow, Barlow Semi Condensed y Barlow Condensed y Outfit · SIL Open Font License 1.1
 Outfit: Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
@@ -137,3 +137,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Imágenes de artículos en la Guía: gta6help.com. Se cargan desde su servidor y no se copian aquí.
+Son imágenes del juego, propiedad de Rockstar Games, y no están cubiertas por CC BY 4.0.
+Para dejar de mostrarlas, cambia la función «articulo» de catalogo.js para que devuelva ''.
+
+compartir.jpg: imagen propia hecha con el mapa de la app (datos de GTADB.ORG y Open GTA 6 Map, CC BY 4.0).
