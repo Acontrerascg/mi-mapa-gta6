@@ -1,4 +1,4 @@
-/* My Leonida · build.js · revision 8.1.0
+/* My Leonida · build.js · revision 8.2.0
    Build: carros, armas y outfits. Se elige la base, sus piezas, y salen el resumen, lo que falta por pagar y dónde comprarlo.
    Las bases son las fichas de la Guía; las piezas y los looks están en datos-build.json, y el menú del
    taller de cada carro en datos-taller.json y las estadísticas en datos-stats.json. Se piden al abrir la sección.
@@ -179,22 +179,23 @@ function estadisticas(b){
  }
  // Medido en el juego: el motor al máximo con inducción y la mejor transmisión rinde más que la suma de las partes.
  const p=b.piezas;if(b.tipo==='carro'&&!p['Kit completo']&&/Stage 4/.test(p.Motor)&&p['Inducción']&&/Level 3/.test(p['Transmisión'])){d[0]+=2;est=true}
- return {filas:nombres.map((k,i)=>({k,base:a[i],final:limite(a[i]+d[i]),d:decimo(limite(a[i]+d[i])-a[i])})),est:est||n>1,modelo:!!x&&b.tipo==='carro'&&!S.c[b.base],sin,puntos:b.tipo==='carro'?[a[5],a[6]]:null,n}
+ return {filas:nombres.map((k,i)=>({k,base:a[i],final:limite(a[i]+d[i]),d:decimo(limite(a[i]+d[i])-a[i])})),est:est||n>1,modelo:!!x&&b.tipo==='carro'&&!S.c[b.base],sin,puntos:b.tipo==='carro'?[a[5],a[6]]:null,aprox:b.tipo==='carro'&&(!!x||!!S.r?.includes(b.base)),choque:!!S.ch?.[b.base],n}
 }
 function panelStats(b){
  const s=el('section','','stats7'),e=estadisticas(b),h=el('h3','Estadísticas');s.append(h);s.setAttribute('aria-label','Estadísticas');
- if(!e){s.append(el('p',b.tipo==='arma'&&!base(b).sec.length?'El juego no publica barras para esta arma en ninguna fuente. Por confirmar.':'Estadísticas por confirmar: ninguna fuente las publica todavía.'));return s}
+ if(!e){s.append(el('p',S?.nb?.includes(b.base)?'Esta arma no tiene barras de estadísticas en el juego.':b.tipo==='arma'&&!base(b).sec.length?'El juego no publica barras para esta arma en ninguna fuente. Por confirmar.':'Estadísticas por confirmar: ninguna fuente las publica todavía.'));return s}
  for(const f of e.filas){
   const x=el('div','','fila7'),n=el('b',f.k),v=el('span',f.final.toFixed(1)),b=el('div','','barra77'),i=el('i','');n.translate=false;v.translate=false;
   if(f.d)v.append(el('em',(f.d>0?'+':'−')+Math.abs(f.d).toFixed(1),f.d>0?'sube7':'baja7'));
   i.style.width=Math.min(f.base,f.final)*10+'%';b.append(i);if(f.d){const c=el('i','',f.d>0?'mas7':'menos7');c.style.left=Math.min(f.base,f.final)*10+'%';c.style.width=Math.abs(f.d)*10+'%';b.append(c)}
   b.setAttribute('role','img');b.setAttribute('aria-label',f.k+' '+f.final.toFixed(1)+' / 10');x.append(n,v,b);s.append(x)
  }
- if(e.modelo)s.append(el('p','≈ Las barras de fábrica son las del mismo modelo sin esta versión. Por confirmar.'));
+ if(e.choque)s.append(el('p','≈ Dos fuentes dan barras de fábrica un poco distintas. Por confirmar.'));
+ else if(e.modelo)s.append(el('p','≈ Las barras de fábrica son las del mismo modelo sin esta versión. Por confirmar.'));
  if(e.est)s.append(el('p','≈ Estimado: el efecto de alguna pieza, o de llevarlas juntas, no está comprobado en el juego.'));
  else if(e.n)s.append(el('p','✓ Leído en el juego con esta pieza.'));
  if(e.sin.length){const p=el('p','Sin efecto publicado: '),u=el('span',e.sin.join(', '));u.translate=false;p.append(u);s.append(p)}
- if(e.puntos?.[0]){const p=el('p',''),u=el('b','RATING '+e.puntos[0]+' / '+e.puntos[1]);u.translate=false;p.append(u,el('span',' · de fábrica'));s.append(p)}
+ if(e.puntos?.[0]){const p=el('p',''),u=el('b',(e.aprox?'≈ ':'')+'RATING '+e.puntos[0]+' / '+e.puntos[1]);u.translate=false;p.append(u,el('span',e.aprox?' · de fábrica, calculado con sus barras':' · de fábrica'));s.append(p)}
  return s
 }
 // Lo que cambia cada opción, en una línea y con los nombres del juego.
@@ -264,7 +265,7 @@ const nombre7=(b,q)=>b.nombre||(q.look?q.look.n+' · '+q.look.p:q.nombre);
 const subtitulo=(b,q,c)=>[tipos7[b.tipo][0],b.nombre?(q.look?q.look.n:q.nombre):'',suma(c)].filter(Boolean).join(' · ');
 const creditos=rows=>{const p=el('p','','credit66 fotos7');p.lang='en';C.creditoFotos(p,rows.filter(Boolean));return p};
 const enlaces7=(p,t,v)=>{p.append(t);v.forEach(([n,u],i)=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener';p.append(i?' · ':'',a)})};
-const fuentesStats7=arma=>{const p=el('p','','credit66');p.lang='en';p.translate=false;enlaces7(p,'Stats: ',arma?[['allthings.how','https://allthings.how/gta-6-weapon-attachments-mods/'],['GAMES.GG','https://games.gg/grand-theft-auto-vi/guides/gta-6-weapon-stats-explained/']]:[['allthings.how','https://allthings.how/gta-6-car-comparison-tool/'],['Dexerto','https://www.dexerto.com/wikis/gta-6/best-vehicles/']]);return p};
+const fuentesStats7=arma=>{const p=el('p','','credit66');p.lang='en';p.translate=false;enlaces7(p,'Stats: ',arma?[['allthings.how','https://allthings.how/gta-6-weapon-attachments-mods/'],['GAMES.GG','https://games.gg/grand-theft-auto-vi/guides/gta-6-weapon-stats-explained/']]:[['allthings.how','https://allthings.how/gta-6-car-comparison-tool/'],['Dexerto','https://www.dexerto.com/wikis/gta-6/best-vehicles/'],['GTA 6 Bible','https://gta6bible.com/vehicles/'],['GTA6Info','https://gta6info.com/pages/gta-6-car-stats.html']]);return p};
 const fuentes7=()=>{const p=el('p','','credit66');p.lang='en';p.translate=false;p.append('Parts: ');[['Real Garages VI','https://github.com/korpsicle/real-garages-vi'],['Kerosene','https://github.com/ACDevkit/Kerosene'],['Data: GTA Town','https://gtatown.com/shops/mod-shops'],['vice-city.app','https://vice-city.app/vehicles'],['GTA6 Pocket','https://gta6pocket.com/en/mod-shops/'],['RankedBoost','https://rankedboost.com/gta/car-customization/'],['Leonida Racing','https://leonidaracing.com/guide/mod-shops/'],['allthings.how','https://allthings.how/gta-6-mod-shop-locations/']].forEach(([n,u],i)=>{const a=el('a',n);a.href=u;a.target='_blank';a.rel='noopener';p.append(i===2?' · Prices: ':i?' · ':'',a)});return p};
 // Vuelve a una pantalla y al mismo punto de la página.
 const regreso=(fn,y=document.querySelector('#catalogo65').scrollTop)=>()=>Promise.resolve(fn()).then(()=>{document.querySelector('#catalogo65').scrollTop=y});

@@ -1,4 +1,4 @@
-/* My Leonida · catalogo.js · revision 8.1.0
+/* My Leonida · catalogo.js · revision 8.2.0
    Catálogo por categorías, cargadas solo al abrirlas. El progreso usa el mismo guardado del
    mapa (encontrados y favoritos), así que entra en la copia, en Restaurar y en Supabase.
    Una ficha enlazada con un marcador existente comparte su estado y nunca lo duplica. */

@@ -1,4 +1,4 @@
-/* My Leonida · edificios.js · revision 8.1.0
+/* My Leonida · edificios.js · revision 8.2.0
    Motor WebGL2 propio para la vista de edificios y ampliador de teselas.
    Sin dependencias remotas. Incluye earcut 2.2.4 (Mapbox, licencia ISC, ver LICENCIAS.txt).
    Si este archivo falta o WebGL2 no existe, explore.js dibuja la misma escena en Canvas 2D. */
@@ -383,5 +383,5 @@ function scaler({force=false}={}){
   }catch(e){lost=true;console.warn('Ampliador: '+e.message);return false}
  }
 }
-return {revision:'8.1.0',create,scaler,creases}
+return {revision:'8.2.0',create,scaler,creases}
 })();

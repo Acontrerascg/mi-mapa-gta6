@@ -1,4 +1,4 @@
-/* My Leonida · extras.js · revision 8.1.0
+/* My Leonida · extras.js · revision 8.2.0
    Zonas, completados, ruta por vías, enlaces para compartir y creación de cuenta.
    Amplía routes.js y cloud.js sin modificarlos. No cambia el formato del guardado. */
 'use strict';
@@ -521,6 +521,7 @@ const settingsAntes7=settings;settings=()=>{
  for(const [i,[v,lineas]] of versiones7.entries()){const d=el('details',''),h=el('summary','Versión '+v);d.append(h);if(!i){d.open=true;h.append(el('small','Actual'))}const u=el('ul','');for(const l of lineas)u.append(el('li',l));d.append(u);notas.append(d)}
 };
 const versiones7=[
+ ['8.2',['Casi toda la ropa que no se vende dice ahora cómo se consigue.','Más de 20 tiendas nuevas en el mapa muestran lo que venden.','Precios nuevos de placas, kits, capós y diseños.','Estadísticas más exactas en carros y armas.']],
  ['8.1',['Crea tu propio outfit y mira en el mapa dónde comprar cada prenda.','Todos los colores de la ropa, con su precio y su tienda.','Más opciones para personalizar carros.','Estadísticas en los builds de carros y armas.','Calles, autopistas y senderos mejor trazados, y rutas que los siguen.','Tres niveles de spoilers.','Fichas nuevas: prendas secretas y lugares nudistas.','Nuevo estilo Leonida Sunset.','Territorio más claro y preciso.']],
  ['8.0',['Llega Build: arma carros, armas y outfits.','Barra de abajo nueva.','Más tiendas con su ropa.','Volver te deja justo donde estabas.']],
  ['7.2',['El zoom en 3D va hacia tus dedos.','Casas con mejor forma.','Tiendas con fotos.']],

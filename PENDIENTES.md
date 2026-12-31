@@ -1,26 +1,26 @@
 # My Leonida · Lo que falta por confirmar
 
-Revisado el 2026-12-30. La lista completa está en `pendientes.json`, una línea por dato. En la app esos datos se pueden usar igual, con la marca **Por confirmar** o **≈ Estimado**.
+Revisado el 2026-12-31. La lista completa está en `pendientes.json`, una línea por dato. En la app esos datos se pueden usar igual, con la marca **Por confirmar** o **≈ Estimado**.
 
 | Área | Pendientes |
 | --- | ---: |
 | Taller · vehículos | 45 |
 | Taller · opciones por vehículo | 291 |
-| Taller · precios | 47 |
-| Taller · listas incompletas | 4 |
-| Taller · precios estimados | 10 |
-| Taller · combinaciones sin ver | 85 |
+| Taller · precios | 6 |
+| Taller · listas incompletas | 3 |
+| Taller · precios estimados | 1 |
+| Taller · combinaciones sin ver | 78 |
 | Taller · colores exactos | 3 |
 | Taller · tiendas | 3 |
-| Estadísticas · carros | 177 |
+| Estadísticas · carros | 17 |
+| Estadísticas · RATING de carros | 6 |
 | Estadísticas · efecto de piezas de carro | 36 |
-| Estadísticas · piezas de arma | 62 |
+| Estadísticas · piezas de arma | 61 |
 | Estadísticas · armas con piezas estimadas | 51 |
-| Estadísticas · armas sin barras | 13 |
-| Ropa · tienda o precio | 200 |
-| Ropa · vista en personajes o guardarropa | 417 |
-| Tiendas · sucursales sin punto | 31 |
-| **Total** | **1475** |
+| Ropa · tienda o precio | 1 |
+| Ropa · vista en personajes o guardarropa | 16 |
+| Tiendas · sucursales sin punto | 8 |
+| **Total** | **626** |
 
 ## Qué lleva cada línea
 
