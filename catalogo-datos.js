@@ -171,7 +171,7 @@ const catalogoDatos={
   {
    "id": "F",
    "archivo": "datos-f-secretos.json",
-   "hash": "0c09c80f1272",
+   "hash": "dcb236dfa7f2",
    "nombre": "Easter eggs y misterios",
    "icono": "👽",
    "nota": "Un lugar ligado a un misterio puede ser solo una pista.",
