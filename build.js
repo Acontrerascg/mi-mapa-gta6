@@ -1,4 +1,4 @@
-/* My Leonida · build.js · revision 8.2.0
+/* My Leonida · build.js · revision 8.3.0
    Build: carros, armas y outfits. Se elige la base, sus piezas, y salen el resumen, lo que falta por pagar y dónde comprarlo.
    Las bases son las fichas de la Guía; las piezas y los looks están en datos-build.json, y el menú del
    taller de cada carro en datos-taller.json y las estadísticas en datos-stats.json. Se piden al abrir la sección.

@@ -196,7 +196,7 @@ html,body{background:var(--map-sea);overscroll-behavior:none}
 .painting5 .offer62,body:has(dialog[open]) .offer62{display:none}
 @media(max-height:500px){.offer62{left:max(12px,env(safe-area-inset-left));max-width:calc(100% - 180px);margin:0;right:auto}}
 
-/* 8.2.0 · Intensidad del azul y lienzo WebGL2 */
+/* 8.3.0 · Intensidad del azul y lienzo WebGL2 */
 .bluePreview65{margin:9px 0 2px;border-radius:14px;overflow:hidden;line-height:0;border:1px solid #ffffff2b}
 .bluePreview65 svg{width:100%;height:auto;display:block}
 .blueRow65{display:flex;align-items:center;gap:10px}
@@ -389,7 +389,7 @@ dialog .switch small,dialog .poi6 small,.cats66 button small,dialog .family6 sma
 @media(max-width:999px),(max-height:500px){#seal67{left:var(--x67,186px);right:auto;top:var(--y67,42px);bottom:auto;width:var(--w67,30px);transform:translateY(-50%)}#seal67 svg{width:100%;margin:0}#seal67 b{display:none}#seal67.on{opacity:.62}}
 @media(prefers-reduced-motion:reduce){#seal67{transition:none!important}}
 
-/* 8.2.0 · salida del 3D, puntos propios, guía e idioma */
+/* 8.3.0 · salida del 3D, puntos propios, guía e idioma */
 #orbitView .head3 button{min-width:max-content;padding:0 15px;font-size:16px;box-shadow:0 0 0 3px #ffffff38}
 #map.leaflet-grab{cursor:grab}#map.leaflet-dragging,.leaflet-dragging .leaflet-grab{cursor:grabbing}body:has(#cancel:not([hidden])) #map{cursor:crosshair}
 .mine7{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2b1430;border:3px solid var(--c);box-shadow:0 0 0 1.5px #fff,0 3px 8px #0008;font-size:18px;line-height:1;flex:none}
