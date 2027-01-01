@@ -24,7 +24,7 @@ const zones65=(()=>{
  const list=[...big.map(z=>({id:'c:'+z.name,name:z.name,test:z.test})),...small.map(a=>({id:'b:'+a[0],name:a[0],test:p=>near(p)===a[0]||textKey(p.region||'').split(/\s*,\s*/).includes(textKey(a[0]))}))];
  const byName=new Map(list.map(z=>[z.id,z]));
  // Nombre corto para las fichas: barrio cercano o ciudad que contiene el punto.
- const name=p=>near(p)||big.find(z=>z.test(p))?.name||'';
+ const nombres=new Map(),name=p=>{const k=p.x+','+p.y;let n=nombres.get(k);if(n===undefined)nombres.set(k,n=near(p)||big.find(z=>z.test(p))?.name||'');return n};
  return {name,big:list.filter(z=>z.id[0]==='c'),small:list.filter(z=>z.id[0]==='b').sort((a,b)=>a.name.localeCompare(b.name,'es')),get:id=>byName.get(id)}
 })();
 if(!zones65.get(opts.zone))opts.zone='';
@@ -521,7 +521,7 @@ const settingsAntes7=settings;settings=()=>{
  for(const [i,[v,lineas]] of versiones7.entries()){const d=el('details',''),h=el('summary','Versión '+v);d.append(h);if(!i){d.open=true;h.append(el('small','Actual'))}const u=el('ul','');for(const l of lineas)u.append(el('li',l));d.append(u);notas.append(d)}
 };
 const versiones7=[
- ['8.2',['Casi toda la ropa que no se vende dice ahora cómo se consigue.','Más de 20 tiendas nuevas en el mapa muestran lo que venden.','Precios nuevos de placas, kits, capós y diseños.','Estadísticas más exactas en carros y armas.']],
+ ['8.2',['Casi toda la ropa que no se vende dice ahora cómo se consigue.','Más de 20 tiendas muestran lo que venden y hay tres nuevas en el mapa.','Precios nuevos de placas, kits, capós y diseños.','Estadísticas más exactas en carros y armas.','Las actualizaciones descargan mucho menos.']],
  ['8.1',['Crea tu propio outfit y mira en el mapa dónde comprar cada prenda.','Todos los colores de la ropa, con su precio y su tienda.','Más opciones para personalizar carros.','Estadísticas en los builds de carros y armas.','Calles, autopistas y senderos mejor trazados, y rutas que los siguen.','Tres niveles de spoilers.','Fichas nuevas: prendas secretas y lugares nudistas.','Nuevo estilo Leonida Sunset.','Territorio más claro y preciso.']],
  ['8.0',['Llega Build: arma carros, armas y outfits.','Barra de abajo nueva.','Más tiendas con su ropa.','Volver te deja justo donde estabas.']],
  ['7.2',['El zoom en 3D va hacia tus dedos.','Casas con mejor forma.','Tiendas con fotos.']],

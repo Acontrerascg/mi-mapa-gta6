@@ -17,10 +17,8 @@ Revisado el 2026-12-31. La lista completa está en `pendientes.json`, una línea
 | Estadísticas · efecto de piezas de carro | 36 |
 | Estadísticas · piezas de arma | 61 |
 | Estadísticas · armas con piezas estimadas | 51 |
-| Ropa · tienda o precio | 1 |
-| Ropa · vista en personajes o guardarropa | 16 |
-| Tiendas · sucursales sin punto | 8 |
-| **Total** | **626** |
+| Tiendas · sucursales sin punto | 5 |
+| **Total** | **606** |
 
 ## Qué lleva cada línea
 

@@ -279,6 +279,9 @@ const directory6=[
 ["clothing-056",26,503.5,513.3,"Coquina Box","Vice City",""],
 ["clothing-057",26,503.8,513.6,"Knick Knack Paddle Shack","Vice City",""],
 ["clothing-059",26,505.6,514.1,"Washed Ashore Souvenirs","Vice City",""],
+["clothing-053",26,502.7,512.0,"Vice Style","Downtown, Vice City",""],
+["clothing-055",26,502.7,512.6,"Dock Ring Souvenirs","Downtown, Vice City",""],
+["clothing-058",26,504.0,513.6,"Island Gifts","Downtown, Vice City",""],
 ["clothing-060",26,568.8,496.1,"Coastal Souvenirs","Vice Beach",""],
 ["clothing-061",26,570.9,485.2,"De’luge Swimwear","Vice Beach",""],
 ["clothing-062",26,569.9,471.1,"Larry’s Lagoon","Vice Beach",""],
@@ -5288,6 +5291,18 @@ const atlas61=(()=>{
   return {cls:crop(m),cover:crop(cover),loops}
  }
  function grow65(set,n,W=256){let a=set;const T=set.length;for(let k=0;k<n;k++){const b=a.slice();for(let i=0;i<T;i++)if(!a[i]){const x=i%W;if(x&&a[i-1]||x<W-1&&a[i+1]||a[i-W]||a[i+W])b[i]=1}a=b}return a}
+ // Igual que grow65 cuando son muchos pasos, pero visita cada píxel una sola vez.
+ const cola65=new Int32Array(65536);
+ function ancho65(set,n){
+  const o=set.slice(),Q=cola65,W=256,T=65536,F=T-W;let end=0;
+  for(let y=0,i=0;y<W;y++)for(let x=0;x<W;x++,i++)if(!set[i]&&(x&&set[i-1]||x<255&&set[i+1]||set[i-W]||set[i+W])){o[i]=1;Q[end++]=i}
+  for(let k=1,q=0;k<n&&q<end;k++)for(const stop=end;q<stop;q++){
+   const i=Q[q],x=i&255;
+   if(x&&!o[i-1]){o[i-1]=1;Q[end++]=i-1}if(x<255&&!o[i+1]){o[i+1]=1;Q[end++]=i+1}
+   if(i>=W&&!o[i-W]){o[i-W]=1;Q[end++]=i-W}if(i<F&&!o[i+W]){o[i+W]=1;Q[end++]=i+W}
+  }
+  return o
+ }
  function shrink65(set,n,W){let a=set;const T=set.length;for(let k=0;k<n;k++){const b=a.slice();for(let i=0;i<T;i++)if(a[i]){const x=i%W;if(x&&!a[i-1]||x<W-1&&!a[i+1]||i>=W&&!a[i-W]||i<T-W&&!a[i+W])b[i]=0}a=b}return a}
  // Decide por edificio, no por píxel. En la imagen, el lado en sombra de un techo claro
  // tiene casi el mismo color que un edificio entrable. Un entrable no tiene caras claras, o
@@ -5368,7 +5383,7 @@ const atlas61=(()=>{
  function layers65(entry,file,source,blue){
   const cls=entry.cls,cover=entry.cover,v=file.data;
   // Techos
-  const top=new ImageData(256,256),w=top.data,known=new Uint8Array(65536),near=grow65(cls,12),todo=[];
+  const top=new ImageData(256,256),w=top.data,known=new Uint8Array(65536),near=ancho65(cls,12),todo=[];
   const paint=i=>{const j=4*i,t=blue.lut[cls[i]],l=3*Math.round(.299*source[j]+.587*source[j+1]+.114*source[j+2]);w[j]=t[l];w[j+1]=t[l+1];w[j+2]=t[l+2];w[j+3]=255;known[i]=1};
   const inner=i=>{const x=i&255;return cover[i]>=250&&(x===0||cls[i-1]&&cover[i-1]>200)&&(x===255||cls[i+1]&&cover[i+1]>200)&&(i<256||cls[i-256]&&cover[i-256]>200)&&(i>65279||cls[i+256]&&cover[i+256]>200)};
   for(let i=0;i<65536;i++)if(cls[i]&&inner(i))paint(i);else if(near[i])todo.push(i);

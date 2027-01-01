@@ -78,7 +78,7 @@ const catalogoDatos={
   {
    "id": "C",
    "archivo": "datos-c-estilo.json",
-   "hash": "afa13780ab97",
+   "hash": "e784fbf320cb",
    "nombre": "Ropa y estilo",
    "icono": "👕",
    "nota": "Prendas, accesorios, peinados y tatuajes. El punto señala una tienda que lo vende.",
@@ -702,9 +702,9 @@ const catalogoDatos={
   ]
  },
  "build": "b57f9079b321",
- "taller": "5f2f556337f9",
+ "taller": "b357c33412aa",
  "sucursales": {
-  "hash": "72161992278d",
+  "hash": "2b50a7ba3c27",
   "puntos": [
    "L2757",
    "L512",
@@ -777,9 +777,12 @@ const catalogoDatos={
    "clothing-050",
    "clothing-051",
    "clothing-052",
+   "clothing-053",
    "clothing-054",
+   "clothing-055",
    "clothing-056",
    "clothing-057",
+   "clothing-058",
    "clothing-059",
    "clothing-060",
    "clothing-061",
